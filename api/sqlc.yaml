@@ -1,0 +1,16 @@
+version: "2"
+servers:
+- engine: postgresql
+  uri: "postgres://user1:password1@localhost:5432/relations"
+sql:
+  - engine: "postgresql"
+    queries: "internal/external/postgres/queries/employee.sql"
+    database:
+      managed: true
+    schema: "internal/external/postgres/migrations/00001_initial.sql"
+    gen:
+      go:
+        package: "queries"
+        out: "internal/external/postgres/queries"
+        sql_package: "pgx/v5"
+

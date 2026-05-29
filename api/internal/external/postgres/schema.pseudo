@@ -1,0 +1,61 @@
+employee {
+    id
+    name
+    email
+    id_mattermost
+
+    created_at
+    updated_at
+}
+
+project {
+    id
+    name
+
+    created_at
+    updated_at
+}
+
+role {
+    id
+    name
+
+    created_at
+    updated_at
+
+    unique (name)
+}
+
+relation {
+    id
+    name
+
+    created_at
+    updated_at
+
+    unique (name)
+}
+
+employee-project {
+    id_employee
+    id_project
+    role
+
+    created_at
+    updated_at
+
+    unique(id_employee, role)
+}
+
+employee-relation {
+    id_employee1
+    id_employee2
+    id_relation
+    id_project
+
+    created_at
+    updated_at
+
+    unique(id_employee1, id_employee2, id_relation)
+}
+
