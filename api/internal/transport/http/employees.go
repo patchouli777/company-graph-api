@@ -5,11 +5,11 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"strconv"
+	"time"
 	"tr-api/internal/domain"
 	"tr-api/internal/service"
 	"tr-api/pkg/api"
-	"strconv"
-	"time"
 )
 
 type EmployeeService interface {
@@ -108,18 +108,18 @@ func (eh *EmployeesHandler) Post(w http.ResponseWriter, r *http.Request) {
 
 	var req api.EmployeeCreateRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		WriteError(ctx, w, errors.New("invalid JSON"), http.StatusBadRequest, "failed to parse request body")
+		WriteError(ctx, w, ErrInvalidJSON, http.StatusBadRequest, ErrInvalidJSON.Error())
 		return
 	}
 	defer r.Body.Close()
 
 	if req.Name == "" {
-		WriteError(ctx, w, errors.New("name is required"), http.StatusBadRequest, "name is required")
+		WriteError(ctx, w, ErrEmployeeNameRequired, http.StatusBadRequest, ErrEmployeeNameRequired.Error())
 		return
 	}
 
 	if req.Email == "" {
-		WriteError(ctx, w, errors.New("email is required"), http.StatusBadRequest, "email is required")
+		WriteError(ctx, w, ErrEmployeeEmailRequired, http.StatusBadRequest, ErrEmployeeEmailRequired.Error())
 		return
 	}
 
@@ -155,7 +155,7 @@ func (eh *EmployeesHandler) Patch(w http.ResponseWriter, r *http.Request) {
 	// TODO: add exact reason?
 	var req api.EmployeeUpdateRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		WriteError(ctx, w, errors.New("invalid JSON"), http.StatusBadRequest, "failed to parse request body")
+		WriteError(ctx, w, ErrInvalidJSON, http.StatusBadRequest, ErrInvalidJSON.Error())
 		return
 	}
 	defer r.Body.Close()

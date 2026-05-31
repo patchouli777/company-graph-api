@@ -1,9 +1,10 @@
 -- name: EmployeeInsert :one
-INSERT INTO employee (
-    name,
-    email,
-    id_mattermost
-) VALUES (
+INSERT INTO
+    employee (
+        name,
+        email,
+        id_mattermost)
+VALUES (
     $1,
     $2,
     $3
@@ -11,20 +12,28 @@ INSERT INTO employee (
 
 
 -- name: EmployeeSelect :one
-SELECT * FROM employee
-WHERE id = $1;
+SELECT * FROM
+    employee
+WHERE
+    id = $1;
 
 
 -- name: EmployeeSelectByEmail :one
-SELECT * FROM employee
-WHERE email = $1;
+SELECT * FROM
+    employee
+WHERE
+    email = $1;
 
 
 -- name: EmployeeSelectMany :many
-SELECT * FROM employee
-ORDER BY id
-LIMIT $1
-OFFSET $2;
+SELECT * FROM
+    employee
+ORDER BY
+    id
+LIMIT
+    $1
+OFFSET
+    $2;
 
 
 -- name: EmployeeCount :one
@@ -32,58 +41,75 @@ SELECT COUNT(*) FROM employee;
 
 
 -- name: EmployeeUpdate :one
-UPDATE employee
+UPDATE
+    employee
 SET
     name = COALESCE($2, name),
     email = COALESCE($3, email),
     id_mattermost = COALESCE($4, id_mattermost),
     updated_at = CURRENT_TIMESTAMP
-WHERE id = $1
+WHERE
+    id = $1
 RETURNING *;
 
 
 -- name: EmployeeUpdateFullName :one
-UPDATE employee
+UPDATE
+    employee
 SET
     name = $2,
     updated_at = CURRENT_TIMESTAMP
-WHERE id = $1
+WHERE
+    id = $1
 RETURNING *;
 
 
 -- name: EmployeeUpdateEmail :one
-UPDATE employee
+UPDATE
+    employee
 SET
     email = $2,
     updated_at = CURRENT_TIMESTAMP
-WHERE id = $1
+WHERE
+    id = $1
 RETURNING *;
 
 
 -- name: EmployeeUpdateMattermostID :one
-UPDATE employee
+UPDATE
+    employee
 SET
     id_mattermost = $2,
     updated_at = CURRENT_TIMESTAMP
-WHERE id = $1
+WHERE
+    id = $1
 RETURNING *;
 
 
 -- name: EmployeeDelete :execrows
-DELETE FROM employee
-WHERE id = $1;
+DELETE FROM
+    employee
+WHERE
+    id = $1;
 
 
 -- name: EmployeeExists :one
-SELECT EXISTS(SELECT 1 FROM employee WHERE id = $1) AS exists;
+SELECT EXISTS(
+    SELECT 1 FROM employee WHERE id = $1)
+AS exists;
 
 
 -- name: EmployeeSearchByName :many
-SELECT * FROM employee
-WHERE name ILIKE $1
-ORDER BY id
-LIMIT $2
-OFFSET $3;
+SELECT * FROM
+    employee
+WHERE
+    name ILIKE $1
+ORDER BY
+    id
+LIMIT
+    $2
+OFFSET
+    $3;
 
 
 -- name: EmployeeSelectWithProjects :many
@@ -95,8 +121,17 @@ SELECT
             'name', p.name
         )
     ) FILTER (WHERE p.id IS NOT NULL) AS projects
-FROM employee e
-LEFT JOIN employee_project ep ON e.id = ep.id_employee
-LEFT JOIN project p ON ep.id_project = p.id
-WHERE e.id = $1
-GROUP BY e.id;
+FROM
+    employee e
+LEFT JOIN
+    employee_project ep
+ON
+    e.id = ep.id_employee
+LEFT JOIN
+    project p
+ON
+    ep.id_project = p.id
+WHERE
+    e.id = $1
+GROUP BY
+    e.id;

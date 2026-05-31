@@ -5,11 +5,11 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"strconv"
+	"time"
 	"tr-api/internal/domain"
 	"tr-api/internal/service"
 	"tr-api/pkg/api"
-	"strconv"
-	"time"
 )
 
 type RelationService interface {
@@ -62,13 +62,13 @@ func (rlh *RelationsHandler) Post(w http.ResponseWriter, r *http.Request) {
 
 	var req api.RelationCreateRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		WriteError(ctx, w, errors.New("invalid JSON"), http.StatusBadRequest, "failed to parse request body")
+		WriteError(ctx, w, ErrInvalidJSON, http.StatusBadRequest, ErrInvalidJSON.Error())
 		return
 	}
 	defer r.Body.Close()
 
 	if req.Name == "" {
-		WriteError(ctx, w, errors.New("name is required"), http.StatusBadRequest, "name is required")
+		WriteError(ctx, w, ErrRelationNameRequired, http.StatusBadRequest, ErrRelationNameRequired.Error())
 		return
 	}
 
@@ -100,7 +100,7 @@ func (rlh *RelationsHandler) Patch(w http.ResponseWriter, r *http.Request) {
 
 	var req api.RelationUpdateRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		WriteError(ctx, w, errors.New("invalid JSON"), http.StatusBadRequest, "failed to parse request body")
+		WriteError(ctx, w, ErrInvalidJSON, http.StatusBadRequest, ErrInvalidJSON.Error())
 		return
 	}
 	defer r.Body.Close()

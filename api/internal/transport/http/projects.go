@@ -5,11 +5,11 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"strconv"
+	"time"
 	"tr-api/internal/domain"
 	"tr-api/internal/service"
 	"tr-api/pkg/api"
-	"strconv"
-	"time"
 )
 
 type ProjectService interface {
@@ -62,13 +62,13 @@ func (ph *ProjectsHandler) Post(w http.ResponseWriter, r *http.Request) {
 
 	var req api.ProjectCreateRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		WriteError(ctx, w, errors.New("invalid JSON"), http.StatusBadRequest, "failed to parse request body")
+		WriteError(ctx, w, ErrInvalidJSON, http.StatusBadRequest, ErrInvalidJSON.Error())
 		return
 	}
 	defer r.Body.Close()
 
 	if req.Name == "" {
-		WriteError(ctx, w, errors.New("name is required"), http.StatusBadRequest, "name is required")
+		WriteError(ctx, w, ErrProjectNameRequired, http.StatusBadRequest, ErrProjectNameRequired.Error())
 		return
 	}
 
@@ -100,7 +100,7 @@ func (ph *ProjectsHandler) Patch(w http.ResponseWriter, r *http.Request) {
 
 	var req api.ProjectUpdateRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		WriteError(ctx, w, errors.New("invalid JSON"), http.StatusBadRequest, "failed to parse request body")
+		WriteError(ctx, w, ErrInvalidJSON, http.StatusBadRequest, ErrInvalidJSON.Error())
 		return
 	}
 	defer r.Body.Close()
