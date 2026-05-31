@@ -10,5 +10,8 @@ var (
 
 var (
 	MsgEmployeeIdError     = "employee id must be a valid integer"
+	MsgProjectIdError      = "project id must be a valid integer"
+	MsgRoleIdError         = "role id must be a valid integer"
+	MsgRelationIdError     = "relation id must be a valid integer"
 	MsgInternalServerError = "internal server error"
 )

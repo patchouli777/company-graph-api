@@ -5,12 +5,33 @@ servers:
 sql:
   - engine: "postgresql"
     queries: "internal/external/postgres/queries/employee.sql"
-    database:
-      managed: true
     schema: "internal/external/postgres/migrations/00001_initial.sql"
     gen:
       go:
         package: "queries"
         out: "internal/external/postgres/queries"
         sql_package: "pgx/v5"
-
+  - engine: "postgresql"
+    queries: "internal/external/postgres/queries/project.sql"
+    schema: "internal/external/postgres/migrations/00001_initial.sql"
+    gen:
+      go:
+        package: "queries"
+        out: "internal/external/postgres/queries"
+        sql_package: "pgx/v5"
+  - engine: "postgresql"
+    queries: "internal/external/postgres/queries/role.sql"
+    schema: "internal/external/postgres/migrations/00001_initial.sql"
+    gen:
+      go:
+        package: "queries"
+        out: "internal/external/postgres/queries"
+        sql_package: "pgx/v5"
+  - engine: "postgresql"
+    queries: "internal/external/postgres/queries/relation.sql"
+    schema: "internal/external/postgres/migrations/00001_initial.sql"
+    gen:
+      go:
+        package: "queries"
+        out: "internal/external/postgres/queries"
+        sql_package: "pgx/v5"

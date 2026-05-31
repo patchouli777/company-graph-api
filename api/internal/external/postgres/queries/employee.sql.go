@@ -88,8 +88,8 @@ OFFSET $3
 
 type EmployeeSearchByNameParams struct {
 	Name   string
-	Limit  int64
-	Offset int64
+	Limit  int32
+	Offset int32
 }
 
 func (q *Queries) EmployeeSearchByName(ctx context.Context, arg EmployeeSearchByNameParams) ([]Employee, error) {
@@ -165,8 +165,8 @@ OFFSET $2
 `
 
 type EmployeeSelectManyParams struct {
-	Limit  int64
-	Offset int64
+	Limit  int32
+	Offset int32
 }
 
 func (q *Queries) EmployeeSelectMany(ctx context.Context, arg EmployeeSelectManyParams) ([]Employee, error) {

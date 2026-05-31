@@ -30,3 +30,48 @@ type EmployeeFilterRequest struct {
 	Limit  int32 `json:"limit"`
 	Offset int32 `json:"offset"`
 }
+
+type ProjectCreateRequest struct {
+	Name string `json:"name"`
+}
+
+type ProjectUpdateRequest struct {
+	Name *string `json:"name,omitempty"`
+}
+
+type ProjectResponse struct {
+	ID        int32  `json:"id"`
+	Name      string `json:"name"`
+	CreatedAt string `json:"created_at"`
+	UpdatedAt string `json:"updated_at"`
+}
+
+type RoleCreateRequest struct {
+	Name string `json:"name"`
+}
+
+type RoleUpdateRequest struct {
+	Name *string `json:"name,omitempty"`
+}
+
+type RoleResponse struct {
+	ID        int32  `json:"id"`
+	Name      string `json:"name"`
+	CreatedAt string `json:"created_at"`
+	UpdatedAt string `json:"updated_at"`
+}
+
+type RelationCreateRequest struct {
+	Name string `json:"name"`
+}
+
+type RelationUpdateRequest struct {
+	Name *string `json:"name,omitempty"`
+}
+
+type RelationResponse struct {
+	ID        int32  `json:"id"`
+	Name      string `json:"name"`
+	CreatedAt string `json:"created_at"`
+	UpdatedAt string `json:"updated_at"`
+}

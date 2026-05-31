@@ -48,6 +48,9 @@ func (a *App) addRoutes(mux *http.ServeMux) {
 
 	q := queries.New(a.pool)
 	employeeService := service.NewEmployeeService(q)
+	projectService := service.NewProjectService(q)
+	roleService := service.NewRoleService(q)
+	relationService := service.NewRelationService(q)
 
 	employeesHandler := controller.NewEmployeesHandler(employeeService)
 	apiMux.HandleFunc("GET /employees", employeesHandler.List)
@@ -56,14 +59,26 @@ func (a *App) addRoutes(mux *http.ServeMux) {
 	apiMux.HandleFunc("PATCH /employees/{id}", employeesHandler.Patch)
 	apiMux.HandleFunc("DELETE /employees/{id}", employeesHandler.Delete)
 
-	relationsHandler := controller.NewRelationsHandler()
-	apiMux.HandleFunc("GET /relations", relationsHandler.Get)
+	projectsHandler := controller.NewProjectsHandler(projectService)
+	apiMux.HandleFunc("GET /projects", projectsHandler.List)
+	apiMux.HandleFunc("GET /projects/{id}", projectsHandler.Get)
+	apiMux.HandleFunc("POST /projects", projectsHandler.Post)
+	apiMux.HandleFunc("PATCH /projects/{id}", projectsHandler.Patch)
+	apiMux.HandleFunc("DELETE /projects/{id}", projectsHandler.Delete)
 
-	projectsHandler := controller.NewProjectsHandler()
-	apiMux.HandleFunc("GET /projects", projectsHandler.Get)
+	rolesHandler := controller.NewRolesHandler(roleService)
+	apiMux.HandleFunc("GET /roles", rolesHandler.List)
+	apiMux.HandleFunc("GET /roles/{id}", rolesHandler.Get)
+	apiMux.HandleFunc("POST /roles", rolesHandler.Post)
+	apiMux.HandleFunc("PATCH /roles/{id}", rolesHandler.Patch)
+	apiMux.HandleFunc("DELETE /roles/{id}", rolesHandler.Delete)
 
-	rolesHandler := controller.NewRolesHandler()
-	apiMux.HandleFunc("GET /roles", rolesHandler.Get)
+	relationsHandler := controller.NewRelationsHandler(relationService)
+	apiMux.HandleFunc("GET /relations", relationsHandler.List)
+	apiMux.HandleFunc("GET /relations/{id}", relationsHandler.Get)
+	apiMux.HandleFunc("POST /relations", relationsHandler.Post)
+	apiMux.HandleFunc("PATCH /relations/{id}", relationsHandler.Patch)
+	apiMux.HandleFunc("DELETE /relations/{id}", relationsHandler.Delete)
 
 	announceHandler := controller.NewAnnounceHandler()
 	apiMux.HandleFunc("POST /announce", announceHandler.Post)

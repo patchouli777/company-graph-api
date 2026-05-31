@@ -1,0 +1,91 @@
+package service
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"tr-api/internal/domain"
+	"tr-api/internal/external/postgres/queries"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
+)
+
+type RelationService struct {
+	queries *queries.Queries
+}
+
+func NewRelationService(q *queries.Queries) *RelationService {
+	return &RelationService{queries: q}
+}
+
+func (s *RelationService) Get(ctx context.Context, id int32) (*domain.Relation, error) {
+	rel, err := s.queries.RelationSelect(ctx, id)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, ErrRelationNotFound
+		}
+		return nil, err
+	}
+
+	return &domain.Relation{
+		ID:        rel.ID,
+		Name:      rel.Name,
+		CreatedAt: rel.CreatedAt.Time,
+		UpdatedAt: rel.UpdatedAt.Time,
+	}, nil
+}
+
+func (s *RelationService) Create(ctx context.Context, cr RelationCreate) error {
+	_, err := s.queries.RelationInsert(ctx, cr.Name)
+	if err != nil {
+		var pgErr *pgconn.PgError
+		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
+			return ErrRelationNameExists
+		}
+		return err
+	}
+
+	return nil
+}
+
+func (s *RelationService) List(ctx context.Context, f RelationFilter) ([]domain.Relation, error) {
+	return nil, fmt.Errorf("not implemented")
+}
+
+func (s *RelationService) Update(ctx context.Context, id int32, upd RelationUpdate) error {
+	name := ""
+	if upd.Name != nil {
+		name = *upd.Name
+	}
+
+	_, err := s.queries.RelationUpdate(ctx, queries.RelationUpdateParams{
+		ID:   id,
+		Name: name,
+	})
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrRelationNotFound
+		}
+		var pgErr *pgconn.PgError
+		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
+			return ErrRelationNameExists
+		}
+		return err
+	}
+
+	return nil
+}
+
+func (s *RelationService) Delete(ctx context.Context, id int32) error {
+	rows, err := s.queries.RelationDelete(ctx, id)
+	if err != nil {
+		return err
+	}
+
+	if rows == 0 {
+		return ErrRelationNotFound
+	}
+
+	return nil
+}
