@@ -1,20 +1,26 @@
 -- name: RelationSelect :one
-SELECT * FROM
-    relation
+SELECT
+    *
+FROM
+    t_relation
 WHERE
     id = $1;
 
 
 -- name: RelationSelectByName :one
-SELECT * FROM
-    relation
+SELECT
+    *
+FROM
+    t_relation
 WHERE
     name = $1;
 
 
 -- name: RelationSelectMany :many
-SELECT * FROM
-    relation
+SELECT
+    *
+FROM
+    t_relation
 ORDER BY
     id
 LIMIT
@@ -24,12 +30,12 @@ OFFSET
 
 
 -- name: RelationCount :one
-SELECT COUNT(*) FROM relation;
+SELECT COUNT(*) FROM t_relation;
 
 
 -- name: RelationInsert :one
 INSERT INTO
-    relation (name)
+    t_relation (name)
 VALUES
     ($1)
 RETURNING *;
@@ -37,7 +43,7 @@ RETURNING *;
 
 -- name: RelationUpdate :one
 UPDATE
-    relation
+    t_relation
 SET
     name = COALESCE($2, name),
     updated_at = CURRENT_TIMESTAMP
@@ -48,12 +54,12 @@ RETURNING *;
 
 -- name: RelationDelete :execrows
 DELETE FROM
-    relation
+    t_relation
 WHERE
     id = $1;
 
 
 -- name: RelationExists :one
 SELECT EXISTS(
-    SELECT 1 FROM relation WHERE id = $1)
+    SELECT 1 FROM t_relation WHERE id = $1)
 AS exists;

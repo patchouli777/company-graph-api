@@ -4,8 +4,9 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"tr-api/internal/external/postgres"
 	"time"
+	"tr-api/internal/external/mattermost"
+	"tr-api/internal/external/postgres"
 
 	"github.com/ilyakaznacheev/cleanenv"
 )
@@ -17,10 +18,11 @@ const (
 )
 
 type Config struct {
-	Postgres postgres.PostgresConfig
-	HTTP     HttpServerConfig
-	Logger   LoggerConfig
-	Env      string `env:"ENV" env-default:"prod"`
+	Postgres   postgres.PostgresConfig
+	HTTP       HttpServerConfig
+	Logger     LoggerConfig
+	Mattermost mattermost.MattermostConfig
+	Env        string `env:"ENV" env-default:"prod"`
 }
 
 func GetProjectRoot() string {

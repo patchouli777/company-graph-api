@@ -1,20 +1,57 @@
 -- name: ProjectSelect :one
 SELECT * FROM
-    project
+    t_project
 WHERE
     id = $1;
 
 
+-- name: ProjectSelectWithEmployees :one
+SELECT
+    p.id,
+    p.name,
+    p.started_at,
+    p.ended_at,
+    p.created_at,
+    p.updated_at,
+    json_agg(
+        json_build_object(
+            'id', e.id,
+            'name', e.name,
+            'email', e.email,
+            'id_mattermost', e.id_mattermost,
+            'role', r.name
+        )
+    ) FILTER (WHERE e.id IS NOT NULL) AS employees
+FROM
+    t_project p
+JOIN
+    t_employee_project ep
+ON
+    ep.id_project = p.id
+JOIN
+    t_employee e
+ON
+    e.id = ep.id_employee
+JOIN
+    t_role r
+ON
+    r.id = ep.id_role
+WHERE
+    p.id = $1
+GROUP BY
+    p.id;
+
+
 -- name: ProjectSelectByName :one
 SELECT * FROM
-    project
+    t_project
 WHERE
     name = $1;
 
 
 -- name: ProjectSelectMany :many
 SELECT * FROM
-    project
+    t_project
 ORDER BY
     id
 LIMIT
@@ -24,12 +61,12 @@ OFFSET
 
 
 -- name: ProjectCount :one
-SELECT COUNT(*) FROM project;
+SELECT COUNT(*) FROM t_project;
 
 
 -- name: ProjectInsert :one
 INSERT INTO
-    project (name)
+    t_project (name)
 VALUES (
     $1
 ) RETURNING *;
@@ -37,7 +74,7 @@ VALUES (
 
 -- name: ProjectUpdate :one
 UPDATE
-    project
+    t_project
 SET
     name = COALESCE($2, name),
     updated_at = CURRENT_TIMESTAMP
@@ -48,12 +85,12 @@ RETURNING *;
 
 -- name: ProjectDelete :execrows
 DELETE FROM
-    project
+    t_project
 WHERE
     id = $1;
 
 
 -- name: ProjectExists :one
 SELECT EXISTS(
-    SELECT 1 FROM project WHERE id = $1)
+    SELECT 1 FROM t_project WHERE id = $1)
 AS exists;

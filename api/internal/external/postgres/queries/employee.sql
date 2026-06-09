@@ -1,6 +1,6 @@
 -- name: EmployeeInsert :one
 INSERT INTO
-    employee (
+    t_employee (
         name,
         email,
         id_mattermost)
@@ -13,36 +13,25 @@ VALUES (
 
 -- name: EmployeeSelect :one
 SELECT * FROM
-    employee
+    t_employee
 WHERE
     id = $1;
 
 
 -- name: EmployeeSelectByEmail :one
 SELECT * FROM
-    employee
+    t_employee
 WHERE
     email = $1;
 
 
--- name: EmployeeSelectMany :many
-SELECT * FROM
-    employee
-ORDER BY
-    id
-LIMIT
-    $1
-OFFSET
-    $2;
-
-
 -- name: EmployeeCount :one
-SELECT COUNT(*) FROM employee;
+SELECT COUNT(*) FROM t_employee;
 
 
 -- name: EmployeeUpdate :one
 UPDATE
-    employee
+    t_employee
 SET
     name = COALESCE($2, name),
     email = COALESCE($3, email),
@@ -55,7 +44,7 @@ RETURNING *;
 
 -- name: EmployeeUpdateFullName :one
 UPDATE
-    employee
+    t_employee
 SET
     name = $2,
     updated_at = CURRENT_TIMESTAMP
@@ -66,7 +55,7 @@ RETURNING *;
 
 -- name: EmployeeUpdateEmail :one
 UPDATE
-    employee
+    t_employee
 SET
     email = $2,
     updated_at = CURRENT_TIMESTAMP
@@ -77,7 +66,7 @@ RETURNING *;
 
 -- name: EmployeeUpdateMattermostID :one
 UPDATE
-    employee
+    t_employee
 SET
     id_mattermost = $2,
     updated_at = CURRENT_TIMESTAMP
@@ -88,20 +77,20 @@ RETURNING *;
 
 -- name: EmployeeDelete :execrows
 DELETE FROM
-    employee
+    t_employee
 WHERE
     id = $1;
 
 
 -- name: EmployeeExists :one
 SELECT EXISTS(
-    SELECT 1 FROM employee WHERE id = $1)
+    SELECT 1 FROM t_employee WHERE id = $1)
 AS exists;
 
 
 -- name: EmployeeSearchByName :many
 SELECT * FROM
-    employee
+    t_employee
 WHERE
     name ILIKE $1
 ORDER BY
@@ -112,7 +101,7 @@ OFFSET
     $3;
 
 
--- name: EmployeeSelectWithProjects :many
+-- name: EmployeeSelectWithProjects :one
 SELECT
     e.*,
     json_agg(
@@ -122,16 +111,76 @@ SELECT
         )
     ) FILTER (WHERE p.id IS NOT NULL) AS projects
 FROM
-    employee e
+    t_employee e
 LEFT JOIN
-    employee_project ep
+    t_employee_project ep
 ON
     e.id = ep.id_employee
 LEFT JOIN
-    project p
+    t_project p
 ON
     ep.id_project = p.id
 WHERE
     e.id = $1
 GROUP BY
     e.id;
+
+
+-- TODO: add role & filtering for projects
+-- name: EmployeeSelectFull :one
+SELECT
+    e.*,
+    COALESCE(
+        json_agg(
+            json_build_object(
+                'id', p.id,
+                'name', p.name,
+                'started_at', p.started_at,
+                'ended_at', p.ended_at
+            )
+        )
+        , '[]'
+    )::jsonb
+    AS projects
+FROM
+    t_employee e
+LEFT JOIN
+    t_employee_project ep
+ON
+    e.id = ep.id_employee
+LEFT JOIN
+    t_project p
+ON
+    ep.id_project = p.id
+WHERE
+    e.id = $1
+GROUP BY
+    e.id;
+
+
+-- name: EmployeeSelectManyWithProjects :many
+SELECT
+    e.*,
+    json_agg(
+        json_build_object(
+            'id', p.id,
+            'name', p.name
+        )
+    ) FILTER (WHERE p.id IS NOT NULL) AS projects
+FROM
+    t_employee e
+LEFT JOIN
+    t_employee_project ep
+    ON e.id = ep.id_employee
+LEFT JOIN
+    t_project p
+ON
+    ep.id_project = p.id
+GROUP BY
+    e.id
+ORDER BY
+    e.id
+LIMIT
+    $1
+OFFSET
+    $2;

@@ -8,7 +8,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-type Employee struct {
+type TEmployee struct {
 	ID           int32
 	Name         string
 	Email        string
@@ -17,15 +17,15 @@ type Employee struct {
 	UpdatedAt    pgtype.Timestamptz
 }
 
-type EmployeeProject struct {
+type TEmployeeProject struct {
 	IDEmployee int32
 	IDProject  int32
-	Role       int32
+	IDRole     int32
 	CreatedAt  pgtype.Timestamptz
 	UpdatedAt  pgtype.Timestamptz
 }
 
-type EmployeeRelation struct {
+type TEmployeeRelation struct {
 	IDEmployee1 int32
 	IDEmployee2 int32
 	IDRelation  int32
@@ -34,21 +34,23 @@ type EmployeeRelation struct {
 	UpdatedAt   pgtype.Timestamptz
 }
 
-type Project struct {
+type TProject struct {
+	ID        int32
+	Name      string
+	StartedAt pgtype.Timestamptz
+	EndedAt   pgtype.Timestamptz
+	CreatedAt pgtype.Timestamptz
+	UpdatedAt pgtype.Timestamptz
+}
+
+type TRelation struct {
 	ID        int32
 	Name      string
 	CreatedAt pgtype.Timestamptz
 	UpdatedAt pgtype.Timestamptz
 }
 
-type Relation struct {
-	ID        int32
-	Name      string
-	CreatedAt pgtype.Timestamptz
-	UpdatedAt pgtype.Timestamptz
-}
-
-type Role struct {
+type TRole struct {
 	ID        int32
 	Name      string
 	CreatedAt pgtype.Timestamptz

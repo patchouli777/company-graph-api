@@ -6,9 +6,9 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
-	"tr-api/internal/lib/sl"
 	"syscall"
 	"time"
+	"tr-api/internal/lib/sl"
 
 	"golang.org/x/sync/errgroup"
 )

@@ -5,19 +5,22 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"tr-api/internal/external/mattermost"
 	"tr-api/internal/external/postgres"
 	"tr-api/internal/external/postgres/queries"
 	"tr-api/internal/lib/mw"
 	"tr-api/internal/service"
 	controller "tr-api/internal/transport/http"
+	"tr-api/internal/transport/http/mm"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	httpSwagger "github.com/swaggo/http-swagger"
 )
 
 type App struct {
-	log  *slog.Logger
-	pool *pgxpool.Pool
+	log      *slog.Logger
+	pool     *pgxpool.Pool
+	mmClient *mattermost.Client
 }
 
 func NewApp(ctx context.Context, cfg Config) (*App, error) {
@@ -28,10 +31,15 @@ func NewApp(ctx context.Context, cfg Config) (*App, error) {
 
 	log := NewLogger(cfg.Logger)
 	slog.SetDefault(log)
+	mattermostClient, err := mattermost.NewClient(cfg.Mattermost, log)
+	if err != nil {
+		return nil, fmt.Errorf("unable to initialize mattermost client")
+	}
 
 	return &App{
-		log:  log,
-		pool: pool,
+		log:      log,
+		pool:     pool,
+		mmClient: mattermostClient,
 	}, nil
 }
 
@@ -83,7 +91,14 @@ func (a *App) addRoutes(mux *http.ServeMux) {
 	announceHandler := controller.NewAnnounceHandler()
 	apiMux.HandleFunc("POST /announce", announceHandler.Post)
 
+	mmMux := http.NewServeMux()
+	dialogHandler := mm.NewDialogHandler(a.mmClient)
+	mmMux.HandleFunc("GET /dialog", dialogHandler.Get)
+	mmMux.HandleFunc("POST /dialog", dialogHandler.Post)
+	mmMux.HandleFunc("POST /dialog/submit", dialogHandler.SubmitPost)
+
 	// apiMux.HandleFunc("GET /health", healthcontroller.Get)
+	apiMux.Handle("/mm/", http.StripPrefix("/mm", mmMux))
 	mux.Handle("/api/", http.StripPrefix("/api", apiMux))
 	mux.Handle("/swagger/", httpSwagger.WrapHandler)
 }

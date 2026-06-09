@@ -2,8 +2,8 @@ package service
 
 import (
 	"context"
-	"fmt"
 	"tr-api/internal/domain"
+	"tr-api/internal/external/postgres/mapper"
 	"tr-api/internal/external/postgres/queries"
 )
 
@@ -16,19 +16,12 @@ func NewEmployeeService(q *queries.Queries) *EmployeeService {
 }
 
 func (s *EmployeeService) Get(ctx context.Context, id int32) (*domain.Employee, error) {
-	emp, err := s.queries.EmployeeSelect(ctx, id)
+	employeeSql, err := s.queries.EmployeeSelectFull(ctx, id)
 	if err != nil {
 		return nil, err
 	}
 
-	return &domain.Employee{
-		ID:           emp.ID,
-		Name:         emp.Name,
-		Email:        emp.Email,
-		IDMattermost: emp.IDMattermost,
-		CreatedAt:    emp.CreatedAt.Time,
-		UpdatedAt:    emp.UpdatedAt.Time,
-	}, nil
+	return mapper.EmployeeSqlToDomain(&employeeSql)
 }
 
 func (s *EmployeeService) Create(ctx context.Context, cr EmployeeCreate) error {
@@ -45,7 +38,15 @@ func (s *EmployeeService) Create(ctx context.Context, cr EmployeeCreate) error {
 }
 
 func (s *EmployeeService) List(ctx context.Context, f EmployeeFilter) ([]domain.Employee, error) {
-	return nil, fmt.Errorf("not implemented")
+	employeesSql, err := s.queries.EmployeeSelectManyWithProjects(ctx, queries.EmployeeSelectManyWithProjectsParams{
+		Limit:  int32(f.Limit),
+		Offset: int32(f.Offset),
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	return mapper.EmployeesSqlToDomain(employeesSql)
 }
 
 // TODO: partial update

@@ -7,10 +7,12 @@ package queries
 
 import (
 	"context"
+
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const projectCount = `-- name: ProjectCount :one
-SELECT COUNT(*) FROM project
+SELECT COUNT(*) FROM t_project
 `
 
 func (q *Queries) ProjectCount(ctx context.Context) (int64, error) {
@@ -21,8 +23,10 @@ func (q *Queries) ProjectCount(ctx context.Context) (int64, error) {
 }
 
 const projectDelete = `-- name: ProjectDelete :execrows
-DELETE FROM project
-WHERE id = $1
+DELETE FROM
+    t_project
+WHERE
+    id = $1
 `
 
 func (q *Queries) ProjectDelete(ctx context.Context, id int32) (int64, error) {
@@ -34,7 +38,9 @@ func (q *Queries) ProjectDelete(ctx context.Context, id int32) (int64, error) {
 }
 
 const projectExists = `-- name: ProjectExists :one
-SELECT EXISTS(SELECT 1 FROM project WHERE id = $1) AS exists
+SELECT EXISTS(
+    SELECT 1 FROM t_project WHERE id = $1)
+AS exists
 `
 
 func (q *Queries) ProjectExists(ctx context.Context, id int32) (bool, error) {
@@ -45,19 +51,21 @@ func (q *Queries) ProjectExists(ctx context.Context, id int32) (bool, error) {
 }
 
 const projectInsert = `-- name: ProjectInsert :one
-INSERT INTO project (
-    name
-) VALUES (
+INSERT INTO
+    t_project (name)
+VALUES (
     $1
-) RETURNING id, name, created_at, updated_at
+) RETURNING id, name, started_at, ended_at, created_at, updated_at
 `
 
-func (q *Queries) ProjectInsert(ctx context.Context, name string) (Project, error) {
+func (q *Queries) ProjectInsert(ctx context.Context, name string) (TProject, error) {
 	row := q.db.QueryRow(ctx, projectInsert, name)
-	var i Project
+	var i TProject
 	err := row.Scan(
 		&i.ID,
 		&i.Name,
+		&i.StartedAt,
+		&i.EndedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)
@@ -65,16 +73,20 @@ func (q *Queries) ProjectInsert(ctx context.Context, name string) (Project, erro
 }
 
 const projectSelect = `-- name: ProjectSelect :one
-SELECT id, name, created_at, updated_at FROM project
-WHERE id = $1
+SELECT id, name, started_at, ended_at, created_at, updated_at FROM
+    t_project
+WHERE
+    id = $1
 `
 
-func (q *Queries) ProjectSelect(ctx context.Context, id int32) (Project, error) {
+func (q *Queries) ProjectSelect(ctx context.Context, id int32) (TProject, error) {
 	row := q.db.QueryRow(ctx, projectSelect, id)
-	var i Project
+	var i TProject
 	err := row.Scan(
 		&i.ID,
 		&i.Name,
+		&i.StartedAt,
+		&i.EndedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)
@@ -82,16 +94,20 @@ func (q *Queries) ProjectSelect(ctx context.Context, id int32) (Project, error) 
 }
 
 const projectSelectByName = `-- name: ProjectSelectByName :one
-SELECT id, name, created_at, updated_at FROM project
-WHERE name = $1
+SELECT id, name, started_at, ended_at, created_at, updated_at FROM
+    t_project
+WHERE
+    name = $1
 `
 
-func (q *Queries) ProjectSelectByName(ctx context.Context, name string) (Project, error) {
+func (q *Queries) ProjectSelectByName(ctx context.Context, name string) (TProject, error) {
 	row := q.db.QueryRow(ctx, projectSelectByName, name)
-	var i Project
+	var i TProject
 	err := row.Scan(
 		&i.ID,
 		&i.Name,
+		&i.StartedAt,
+		&i.EndedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)
@@ -99,10 +115,14 @@ func (q *Queries) ProjectSelectByName(ctx context.Context, name string) (Project
 }
 
 const projectSelectMany = `-- name: ProjectSelectMany :many
-SELECT id, name, created_at, updated_at FROM project
-ORDER BY id
-LIMIT $1
-OFFSET $2
+SELECT id, name, started_at, ended_at, created_at, updated_at FROM
+    t_project
+ORDER BY
+    id
+LIMIT
+    $1
+OFFSET
+    $2
 `
 
 type ProjectSelectManyParams struct {
@@ -110,18 +130,20 @@ type ProjectSelectManyParams struct {
 	Offset int32
 }
 
-func (q *Queries) ProjectSelectMany(ctx context.Context, arg ProjectSelectManyParams) ([]Project, error) {
+func (q *Queries) ProjectSelectMany(ctx context.Context, arg ProjectSelectManyParams) ([]TProject, error) {
 	rows, err := q.db.Query(ctx, projectSelectMany, arg.Limit, arg.Offset)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []Project
+	var items []TProject
 	for rows.Next() {
-		var i Project
+		var i TProject
 		if err := rows.Scan(
 			&i.ID,
 			&i.Name,
+			&i.StartedAt,
+			&i.EndedAt,
 			&i.CreatedAt,
 			&i.UpdatedAt,
 		); err != nil {
@@ -135,13 +157,77 @@ func (q *Queries) ProjectSelectMany(ctx context.Context, arg ProjectSelectManyPa
 	return items, nil
 }
 
+const projectSelectWithEmployees = `-- name: ProjectSelectWithEmployees :one
+SELECT
+    p.id,
+    p.name,
+    p.started_at,
+    p.ended_at,
+    p.created_at,
+    p.updated_at,
+    json_agg(
+        json_build_object(
+            'id', e.id,
+            'name', e.name,
+            'email', e.email,
+            'id_mattermost', e.id_mattermost,
+            'role', r.name
+        )
+    ) FILTER (WHERE e.id IS NOT NULL) AS employees
+FROM
+    t_project p
+JOIN
+    t_employee_project ep
+ON
+    ep.id_project = p.id
+JOIN
+    t_employee e
+ON
+    e.id = ep.id_employee
+JOIN
+    t_role r
+ON
+    r.id = ep.id_role
+WHERE
+    p.id = $1
+GROUP BY
+    p.id
+`
+
+type ProjectSelectWithEmployeesRow struct {
+	ID        int32
+	Name      string
+	StartedAt pgtype.Timestamptz
+	EndedAt   pgtype.Timestamptz
+	CreatedAt pgtype.Timestamptz
+	UpdatedAt pgtype.Timestamptz
+	Employees []byte
+}
+
+func (q *Queries) ProjectSelectWithEmployees(ctx context.Context, id int32) (ProjectSelectWithEmployeesRow, error) {
+	row := q.db.QueryRow(ctx, projectSelectWithEmployees, id)
+	var i ProjectSelectWithEmployeesRow
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.StartedAt,
+		&i.EndedAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.Employees,
+	)
+	return i, err
+}
+
 const projectUpdate = `-- name: ProjectUpdate :one
-UPDATE project
+UPDATE
+    t_project
 SET
     name = COALESCE($2, name),
     updated_at = CURRENT_TIMESTAMP
-WHERE id = $1
-RETURNING id, name, created_at, updated_at
+WHERE
+    id = $1
+RETURNING id, name, started_at, ended_at, created_at, updated_at
 `
 
 type ProjectUpdateParams struct {
@@ -149,12 +235,14 @@ type ProjectUpdateParams struct {
 	Name string
 }
 
-func (q *Queries) ProjectUpdate(ctx context.Context, arg ProjectUpdateParams) (Project, error) {
+func (q *Queries) ProjectUpdate(ctx context.Context, arg ProjectUpdateParams) (TProject, error) {
 	row := q.db.QueryRow(ctx, projectUpdate, arg.ID, arg.Name)
-	var i Project
+	var i TProject
 	err := row.Scan(
 		&i.ID,
 		&i.Name,
+		&i.StartedAt,
+		&i.EndedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)

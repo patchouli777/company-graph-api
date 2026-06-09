@@ -12,7 +12,7 @@ import (
 )
 
 const employeeCount = `-- name: EmployeeCount :one
-SELECT COUNT(*) FROM employee
+SELECT COUNT(*) FROM t_employee
 `
 
 func (q *Queries) EmployeeCount(ctx context.Context) (int64, error) {
@@ -23,8 +23,10 @@ func (q *Queries) EmployeeCount(ctx context.Context) (int64, error) {
 }
 
 const employeeDelete = `-- name: EmployeeDelete :execrows
-DELETE FROM employee
-WHERE id = $1
+DELETE FROM
+    t_employee
+WHERE
+    id = $1
 `
 
 func (q *Queries) EmployeeDelete(ctx context.Context, id int32) (int64, error) {
@@ -36,7 +38,9 @@ func (q *Queries) EmployeeDelete(ctx context.Context, id int32) (int64, error) {
 }
 
 const employeeExists = `-- name: EmployeeExists :one
-SELECT EXISTS(SELECT 1 FROM employee WHERE id = $1) AS exists
+SELECT EXISTS(
+    SELECT 1 FROM t_employee WHERE id = $1)
+AS exists
 `
 
 func (q *Queries) EmployeeExists(ctx context.Context, id int32) (bool, error) {
@@ -47,11 +51,12 @@ func (q *Queries) EmployeeExists(ctx context.Context, id int32) (bool, error) {
 }
 
 const employeeInsert = `-- name: EmployeeInsert :one
-INSERT INTO employee (
-    name,
-    email,
-    id_mattermost
-) VALUES (
+INSERT INTO
+    t_employee (
+        name,
+        email,
+        id_mattermost)
+VALUES (
     $1,
     $2,
     $3
@@ -64,9 +69,9 @@ type EmployeeInsertParams struct {
 	IDMattermost string
 }
 
-func (q *Queries) EmployeeInsert(ctx context.Context, arg EmployeeInsertParams) (Employee, error) {
+func (q *Queries) EmployeeInsert(ctx context.Context, arg EmployeeInsertParams) (TEmployee, error) {
 	row := q.db.QueryRow(ctx, employeeInsert, arg.Name, arg.Email, arg.IDMattermost)
-	var i Employee
+	var i TEmployee
 	err := row.Scan(
 		&i.ID,
 		&i.Name,
@@ -79,11 +84,16 @@ func (q *Queries) EmployeeInsert(ctx context.Context, arg EmployeeInsertParams) 
 }
 
 const employeeSearchByName = `-- name: EmployeeSearchByName :many
-SELECT id, name, email, id_mattermost, created_at, updated_at FROM employee
-WHERE name ILIKE $1
-ORDER BY id
-LIMIT $2
-OFFSET $3
+SELECT id, name, email, id_mattermost, created_at, updated_at FROM
+    t_employee
+WHERE
+    name ILIKE $1
+ORDER BY
+    id
+LIMIT
+    $2
+OFFSET
+    $3
 `
 
 type EmployeeSearchByNameParams struct {
@@ -92,15 +102,15 @@ type EmployeeSearchByNameParams struct {
 	Offset int32
 }
 
-func (q *Queries) EmployeeSearchByName(ctx context.Context, arg EmployeeSearchByNameParams) ([]Employee, error) {
+func (q *Queries) EmployeeSearchByName(ctx context.Context, arg EmployeeSearchByNameParams) ([]TEmployee, error) {
 	rows, err := q.db.Query(ctx, employeeSearchByName, arg.Name, arg.Limit, arg.Offset)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []Employee
+	var items []TEmployee
 	for rows.Next() {
-		var i Employee
+		var i TEmployee
 		if err := rows.Scan(
 			&i.ID,
 			&i.Name,
@@ -120,13 +130,15 @@ func (q *Queries) EmployeeSearchByName(ctx context.Context, arg EmployeeSearchBy
 }
 
 const employeeSelect = `-- name: EmployeeSelect :one
-SELECT id, name, email, id_mattermost, created_at, updated_at FROM employee
-WHERE id = $1
+SELECT id, name, email, id_mattermost, created_at, updated_at FROM
+    t_employee
+WHERE
+    id = $1
 `
 
-func (q *Queries) EmployeeSelect(ctx context.Context, id int32) (Employee, error) {
+func (q *Queries) EmployeeSelect(ctx context.Context, id int32) (TEmployee, error) {
 	row := q.db.QueryRow(ctx, employeeSelect, id)
-	var i Employee
+	var i TEmployee
 	err := row.Scan(
 		&i.ID,
 		&i.Name,
@@ -139,13 +151,15 @@ func (q *Queries) EmployeeSelect(ctx context.Context, id int32) (Employee, error
 }
 
 const employeeSelectByEmail = `-- name: EmployeeSelectByEmail :one
-SELECT id, name, email, id_mattermost, created_at, updated_at FROM employee
-WHERE email = $1
+SELECT id, name, email, id_mattermost, created_at, updated_at FROM
+    t_employee
+WHERE
+    email = $1
 `
 
-func (q *Queries) EmployeeSelectByEmail(ctx context.Context, email string) (Employee, error) {
+func (q *Queries) EmployeeSelectByEmail(ctx context.Context, email string) (TEmployee, error) {
 	row := q.db.QueryRow(ctx, employeeSelectByEmail, email)
-	var i Employee
+	var i TEmployee
 	err := row.Scan(
 		&i.ID,
 		&i.Name,
@@ -157,62 +171,38 @@ func (q *Queries) EmployeeSelectByEmail(ctx context.Context, email string) (Empl
 	return i, err
 }
 
-const employeeSelectMany = `-- name: EmployeeSelectMany :many
-SELECT id, name, email, id_mattermost, created_at, updated_at FROM employee
-ORDER BY id
-LIMIT $1
-OFFSET $2
-`
-
-type EmployeeSelectManyParams struct {
-	Limit  int32
-	Offset int32
-}
-
-func (q *Queries) EmployeeSelectMany(ctx context.Context, arg EmployeeSelectManyParams) ([]Employee, error) {
-	rows, err := q.db.Query(ctx, employeeSelectMany, arg.Limit, arg.Offset)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []Employee
-	for rows.Next() {
-		var i Employee
-		if err := rows.Scan(
-			&i.ID,
-			&i.Name,
-			&i.Email,
-			&i.IDMattermost,
-			&i.CreatedAt,
-			&i.UpdatedAt,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const employeeSelectWithProjects = `-- name: EmployeeSelectWithProjects :many
+const employeeSelectFull = `-- name: EmployeeSelectFull :one
 SELECT
     e.id, e.name, e.email, e.id_mattermost, e.created_at, e.updated_at,
-    json_agg(
-        json_build_object(
-            'id', p.id,
-            'name', p.name
+    COALESCE(
+        json_agg(
+            json_build_object(
+                'id', p.id,
+                'name', p.name,
+                'started_at', p.started_at,
+                'ended_at', p.ended_at
+            )
         )
-    ) FILTER (WHERE p.id IS NOT NULL) AS projects
-FROM employee e
-LEFT JOIN employee_project ep ON e.id = ep.id_employee
-LEFT JOIN project p ON ep.id_project = p.id
-WHERE e.id = $1
-GROUP BY e.id
+        , '[]'
+    )::jsonb
+    AS projects
+FROM
+    t_employee e
+LEFT JOIN
+    t_employee_project ep
+ON
+    e.id = ep.id_employee
+LEFT JOIN
+    t_project p
+ON
+    ep.id_project = p.id
+WHERE
+    e.id = $1
+GROUP BY
+    e.id
 `
 
-type EmployeeSelectWithProjectsRow struct {
+type EmployeeSelectFullRow struct {
 	ID           int32
 	Name         string
 	Email        string
@@ -222,15 +212,74 @@ type EmployeeSelectWithProjectsRow struct {
 	Projects     []byte
 }
 
-func (q *Queries) EmployeeSelectWithProjects(ctx context.Context, id int32) ([]EmployeeSelectWithProjectsRow, error) {
-	rows, err := q.db.Query(ctx, employeeSelectWithProjects, id)
+// TODO: add role & filtering for projects
+func (q *Queries) EmployeeSelectFull(ctx context.Context, id int32) (EmployeeSelectFullRow, error) {
+	row := q.db.QueryRow(ctx, employeeSelectFull, id)
+	var i EmployeeSelectFullRow
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Email,
+		&i.IDMattermost,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.Projects,
+	)
+	return i, err
+}
+
+const employeeSelectManyWithProjects = `-- name: EmployeeSelectManyWithProjects :many
+SELECT
+    e.id, e.name, e.email, e.id_mattermost, e.created_at, e.updated_at,
+    json_agg(
+        json_build_object(
+            'id', p.id,
+            'name', p.name
+        )
+    ) FILTER (WHERE p.id IS NOT NULL) AS projects
+FROM
+    t_employee e
+LEFT JOIN
+    t_employee_project ep
+    ON e.id = ep.id_employee
+LEFT JOIN
+    t_project p
+ON
+    ep.id_project = p.id
+GROUP BY
+    e.id
+ORDER BY
+    e.id
+LIMIT
+    $1
+OFFSET
+    $2
+`
+
+type EmployeeSelectManyWithProjectsParams struct {
+	Limit  int32
+	Offset int32
+}
+
+type EmployeeSelectManyWithProjectsRow struct {
+	ID           int32
+	Name         string
+	Email        string
+	IDMattermost string
+	CreatedAt    pgtype.Timestamptz
+	UpdatedAt    pgtype.Timestamptz
+	Projects     []byte
+}
+
+func (q *Queries) EmployeeSelectManyWithProjects(ctx context.Context, arg EmployeeSelectManyWithProjectsParams) ([]EmployeeSelectManyWithProjectsRow, error) {
+	rows, err := q.db.Query(ctx, employeeSelectManyWithProjects, arg.Limit, arg.Offset)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []EmployeeSelectWithProjectsRow
+	var items []EmployeeSelectManyWithProjectsRow
 	for rows.Next() {
-		var i EmployeeSelectWithProjectsRow
+		var i EmployeeSelectManyWithProjectsRow
 		if err := rows.Scan(
 			&i.ID,
 			&i.Name,
@@ -250,14 +299,66 @@ func (q *Queries) EmployeeSelectWithProjects(ctx context.Context, id int32) ([]E
 	return items, nil
 }
 
+const employeeSelectWithProjects = `-- name: EmployeeSelectWithProjects :one
+SELECT
+    e.id, e.name, e.email, e.id_mattermost, e.created_at, e.updated_at,
+    json_agg(
+        json_build_object(
+            'id', p.id,
+            'name', p.name
+        )
+    ) FILTER (WHERE p.id IS NOT NULL) AS projects
+FROM
+    t_employee e
+LEFT JOIN
+    t_employee_project ep
+ON
+    e.id = ep.id_employee
+LEFT JOIN
+    t_project p
+ON
+    ep.id_project = p.id
+WHERE
+    e.id = $1
+GROUP BY
+    e.id
+`
+
+type EmployeeSelectWithProjectsRow struct {
+	ID           int32
+	Name         string
+	Email        string
+	IDMattermost string
+	CreatedAt    pgtype.Timestamptz
+	UpdatedAt    pgtype.Timestamptz
+	Projects     []byte
+}
+
+func (q *Queries) EmployeeSelectWithProjects(ctx context.Context, id int32) (EmployeeSelectWithProjectsRow, error) {
+	row := q.db.QueryRow(ctx, employeeSelectWithProjects, id)
+	var i EmployeeSelectWithProjectsRow
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Email,
+		&i.IDMattermost,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.Projects,
+	)
+	return i, err
+}
+
 const employeeUpdate = `-- name: EmployeeUpdate :one
-UPDATE employee
+UPDATE
+    t_employee
 SET
     name = COALESCE($2, name),
     email = COALESCE($3, email),
     id_mattermost = COALESCE($4, id_mattermost),
     updated_at = CURRENT_TIMESTAMP
-WHERE id = $1
+WHERE
+    id = $1
 RETURNING id, name, email, id_mattermost, created_at, updated_at
 `
 
@@ -268,14 +369,14 @@ type EmployeeUpdateParams struct {
 	IDMattermost string
 }
 
-func (q *Queries) EmployeeUpdate(ctx context.Context, arg EmployeeUpdateParams) (Employee, error) {
+func (q *Queries) EmployeeUpdate(ctx context.Context, arg EmployeeUpdateParams) (TEmployee, error) {
 	row := q.db.QueryRow(ctx, employeeUpdate,
 		arg.ID,
 		arg.Name,
 		arg.Email,
 		arg.IDMattermost,
 	)
-	var i Employee
+	var i TEmployee
 	err := row.Scan(
 		&i.ID,
 		&i.Name,
@@ -288,11 +389,13 @@ func (q *Queries) EmployeeUpdate(ctx context.Context, arg EmployeeUpdateParams) 
 }
 
 const employeeUpdateEmail = `-- name: EmployeeUpdateEmail :one
-UPDATE employee
+UPDATE
+    t_employee
 SET
     email = $2,
     updated_at = CURRENT_TIMESTAMP
-WHERE id = $1
+WHERE
+    id = $1
 RETURNING id, name, email, id_mattermost, created_at, updated_at
 `
 
@@ -301,9 +404,9 @@ type EmployeeUpdateEmailParams struct {
 	Email string
 }
 
-func (q *Queries) EmployeeUpdateEmail(ctx context.Context, arg EmployeeUpdateEmailParams) (Employee, error) {
+func (q *Queries) EmployeeUpdateEmail(ctx context.Context, arg EmployeeUpdateEmailParams) (TEmployee, error) {
 	row := q.db.QueryRow(ctx, employeeUpdateEmail, arg.ID, arg.Email)
-	var i Employee
+	var i TEmployee
 	err := row.Scan(
 		&i.ID,
 		&i.Name,
@@ -316,11 +419,13 @@ func (q *Queries) EmployeeUpdateEmail(ctx context.Context, arg EmployeeUpdateEma
 }
 
 const employeeUpdateFullName = `-- name: EmployeeUpdateFullName :one
-UPDATE employee
+UPDATE
+    t_employee
 SET
     name = $2,
     updated_at = CURRENT_TIMESTAMP
-WHERE id = $1
+WHERE
+    id = $1
 RETURNING id, name, email, id_mattermost, created_at, updated_at
 `
 
@@ -329,9 +434,9 @@ type EmployeeUpdateFullNameParams struct {
 	Name string
 }
 
-func (q *Queries) EmployeeUpdateFullName(ctx context.Context, arg EmployeeUpdateFullNameParams) (Employee, error) {
+func (q *Queries) EmployeeUpdateFullName(ctx context.Context, arg EmployeeUpdateFullNameParams) (TEmployee, error) {
 	row := q.db.QueryRow(ctx, employeeUpdateFullName, arg.ID, arg.Name)
-	var i Employee
+	var i TEmployee
 	err := row.Scan(
 		&i.ID,
 		&i.Name,
@@ -344,11 +449,13 @@ func (q *Queries) EmployeeUpdateFullName(ctx context.Context, arg EmployeeUpdate
 }
 
 const employeeUpdateMattermostID = `-- name: EmployeeUpdateMattermostID :one
-UPDATE employee
+UPDATE
+    t_employee
 SET
     id_mattermost = $2,
     updated_at = CURRENT_TIMESTAMP
-WHERE id = $1
+WHERE
+    id = $1
 RETURNING id, name, email, id_mattermost, created_at, updated_at
 `
 
@@ -357,9 +464,9 @@ type EmployeeUpdateMattermostIDParams struct {
 	IDMattermost string
 }
 
-func (q *Queries) EmployeeUpdateMattermostID(ctx context.Context, arg EmployeeUpdateMattermostIDParams) (Employee, error) {
+func (q *Queries) EmployeeUpdateMattermostID(ctx context.Context, arg EmployeeUpdateMattermostIDParams) (TEmployee, error) {
 	row := q.db.QueryRow(ctx, employeeUpdateMattermostID, arg.ID, arg.IDMattermost)
-	var i Employee
+	var i TEmployee
 	err := row.Scan(
 		&i.ID,
 		&i.Name,

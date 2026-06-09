@@ -10,7 +10,7 @@ import (
 )
 
 const roleCount = `-- name: RoleCount :one
-SELECT COUNT(*) FROM role
+SELECT COUNT(*) FROM t_role
 `
 
 func (q *Queries) RoleCount(ctx context.Context) (int64, error) {
@@ -21,8 +21,10 @@ func (q *Queries) RoleCount(ctx context.Context) (int64, error) {
 }
 
 const roleDelete = `-- name: RoleDelete :execrows
-DELETE FROM role
-WHERE id = $1
+DELETE FROM
+    t_role
+WHERE
+    id = $1
 `
 
 func (q *Queries) RoleDelete(ctx context.Context, id int32) (int64, error) {
@@ -34,7 +36,9 @@ func (q *Queries) RoleDelete(ctx context.Context, id int32) (int64, error) {
 }
 
 const roleExists = `-- name: RoleExists :one
-SELECT EXISTS(SELECT 1 FROM role WHERE id = $1) AS exists
+SELECT EXISTS(
+    SELECT 1 FROM t_role WHERE id = $1)
+AS exists
 `
 
 func (q *Queries) RoleExists(ctx context.Context, id int32) (bool, error) {
@@ -45,16 +49,16 @@ func (q *Queries) RoleExists(ctx context.Context, id int32) (bool, error) {
 }
 
 const roleInsert = `-- name: RoleInsert :one
-INSERT INTO role (
-    name
-) VALUES (
-    $1
-) RETURNING id, name, created_at, updated_at
+INSERT INTO
+    t_role (name)
+VALUES
+    ($1)
+RETURNING id, name, created_at, updated_at
 `
 
-func (q *Queries) RoleInsert(ctx context.Context, name string) (Role, error) {
+func (q *Queries) RoleInsert(ctx context.Context, name string) (TRole, error) {
 	row := q.db.QueryRow(ctx, roleInsert, name)
-	var i Role
+	var i TRole
 	err := row.Scan(
 		&i.ID,
 		&i.Name,
@@ -65,13 +69,15 @@ func (q *Queries) RoleInsert(ctx context.Context, name string) (Role, error) {
 }
 
 const roleSelect = `-- name: RoleSelect :one
-SELECT id, name, created_at, updated_at FROM role
-WHERE id = $1
+SELECT id, name, created_at, updated_at FROM
+    t_role
+WHERE
+    id = $1
 `
 
-func (q *Queries) RoleSelect(ctx context.Context, id int32) (Role, error) {
+func (q *Queries) RoleSelect(ctx context.Context, id int32) (TRole, error) {
 	row := q.db.QueryRow(ctx, roleSelect, id)
-	var i Role
+	var i TRole
 	err := row.Scan(
 		&i.ID,
 		&i.Name,
@@ -82,13 +88,15 @@ func (q *Queries) RoleSelect(ctx context.Context, id int32) (Role, error) {
 }
 
 const roleSelectByName = `-- name: RoleSelectByName :one
-SELECT id, name, created_at, updated_at FROM role
-WHERE name = $1
+SELECT id, name, created_at, updated_at FROM
+    t_role
+WHERE
+    name = $1
 `
 
-func (q *Queries) RoleSelectByName(ctx context.Context, name string) (Role, error) {
+func (q *Queries) RoleSelectByName(ctx context.Context, name string) (TRole, error) {
 	row := q.db.QueryRow(ctx, roleSelectByName, name)
-	var i Role
+	var i TRole
 	err := row.Scan(
 		&i.ID,
 		&i.Name,
@@ -99,10 +107,14 @@ func (q *Queries) RoleSelectByName(ctx context.Context, name string) (Role, erro
 }
 
 const roleSelectMany = `-- name: RoleSelectMany :many
-SELECT id, name, created_at, updated_at FROM role
-ORDER BY id
-LIMIT $1
-OFFSET $2
+SELECT id, name, created_at, updated_at FROM
+    t_role
+ORDER BY
+    id
+LIMIT
+    $1
+OFFSET
+    $2
 `
 
 type RoleSelectManyParams struct {
@@ -110,15 +122,15 @@ type RoleSelectManyParams struct {
 	Offset int32
 }
 
-func (q *Queries) RoleSelectMany(ctx context.Context, arg RoleSelectManyParams) ([]Role, error) {
+func (q *Queries) RoleSelectMany(ctx context.Context, arg RoleSelectManyParams) ([]TRole, error) {
 	rows, err := q.db.Query(ctx, roleSelectMany, arg.Limit, arg.Offset)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []Role
+	var items []TRole
 	for rows.Next() {
-		var i Role
+		var i TRole
 		if err := rows.Scan(
 			&i.ID,
 			&i.Name,
@@ -136,11 +148,13 @@ func (q *Queries) RoleSelectMany(ctx context.Context, arg RoleSelectManyParams) 
 }
 
 const roleUpdate = `-- name: RoleUpdate :one
-UPDATE role
+UPDATE
+    t_role
 SET
     name = COALESCE($2, name),
     updated_at = CURRENT_TIMESTAMP
-WHERE id = $1
+WHERE
+    id = $1
 RETURNING id, name, created_at, updated_at
 `
 
@@ -149,9 +163,9 @@ type RoleUpdateParams struct {
 	Name string
 }
 
-func (q *Queries) RoleUpdate(ctx context.Context, arg RoleUpdateParams) (Role, error) {
+func (q *Queries) RoleUpdate(ctx context.Context, arg RoleUpdateParams) (TRole, error) {
 	row := q.db.QueryRow(ctx, roleUpdate, arg.ID, arg.Name)
-	var i Role
+	var i TRole
 	err := row.Scan(
 		&i.ID,
 		&i.Name,

@@ -1,4 +1,4 @@
-INSERT INTO relation (id, name) VALUES
+INSERT INTO t_relation (id, name) VALUES
 (1, 'Colleague'),
 (2, 'Manager'),
 (3, 'Mentor'),

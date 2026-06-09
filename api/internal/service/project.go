@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"tr-api/internal/domain"
@@ -33,6 +34,32 @@ func (s *ProjectService) Get(ctx context.Context, id int32) (*domain.Project, er
 		Name:      proj.Name,
 		CreatedAt: proj.CreatedAt.Time,
 		UpdatedAt: proj.UpdatedAt.Time,
+	}, nil
+}
+
+func (s *ProjectService) GetWithEmployees(ctx context.Context, id int32) (*domain.ProjectWithEmployees, error) {
+	proj, err := s.queries.ProjectSelectWithEmployees(ctx, id)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, ErrProjectNotFound
+		}
+		return nil, err
+	}
+
+	var employees []domain.EmployeeWithRole
+	err = json.Unmarshal(proj.Employees, &employees)
+	if err != nil {
+		return nil, err
+	}
+
+	return &domain.ProjectWithEmployees{
+		ID:        proj.ID,
+		Name:      proj.Name,
+		StartedAt: proj.StartedAt,
+		EndedAt:   proj.EndedAt,
+		CreatedAt: proj.CreatedAt.Time,
+		UpdatedAt: proj.UpdatedAt.Time,
+		Employees: employees,
 	}, nil
 }
 

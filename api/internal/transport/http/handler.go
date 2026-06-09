@@ -6,10 +6,10 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"time"
 	"tr-api/internal/lib/mw"
 	"tr-api/internal/lib/sl"
 	"tr-api/pkg/api"
-	"time"
 )
 
 var (
@@ -66,6 +66,7 @@ func WriteError(ctx context.Context, w http.ResponseWriter, er error, status int
 
 	log.Error("error",
 		sl.Err(er),
+		slog.Int("status_code", status),
 		slog.String("done_in", time.Since(start).String()))
 
 }

@@ -11,6 +11,11 @@ sql:
         package: "queries"
         out: "internal/external/postgres/queries"
         sql_package: "pgx/v5"
+        # overrides:
+        #   - column: "EmployeeSelectFull.projects"
+        #     go_type: "[]://api.pkg.api.Project"
+
+
   - engine: "postgresql"
     queries: "internal/external/postgres/queries/project.sql"
     schema: "internal/external/postgres/migrations/00001_initial.sql"
@@ -19,6 +24,8 @@ sql:
         package: "queries"
         out: "internal/external/postgres/queries"
         sql_package: "pgx/v5"
+
+
   - engine: "postgresql"
     queries: "internal/external/postgres/queries/role.sql"
     schema: "internal/external/postgres/migrations/00001_initial.sql"
@@ -27,6 +34,8 @@ sql:
         package: "queries"
         out: "internal/external/postgres/queries"
         sql_package: "pgx/v5"
+
+
   - engine: "postgresql"
     queries: "internal/external/postgres/queries/relation.sql"
     schema: "internal/external/postgres/migrations/00001_initial.sql"

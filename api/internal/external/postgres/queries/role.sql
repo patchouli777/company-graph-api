@@ -1,20 +1,20 @@
 -- name: RoleSelect :one
 SELECT * FROM
-    role
+    t_role
 WHERE
     id = $1;
 
 
 -- name: RoleSelectByName :one
 SELECT * FROM
-    role
+    t_role
 WHERE
     name = $1;
 
 
 -- name: RoleSelectMany :many
 SELECT * FROM
-    role
+    t_role
 ORDER BY
     id
 LIMIT
@@ -24,12 +24,12 @@ OFFSET
 
 
 -- name: RoleCount :one
-SELECT COUNT(*) FROM role;
+SELECT COUNT(*) FROM t_role;
 
 
 -- name: RoleInsert :one
 INSERT INTO
-    role (name)
+    t_role (name)
 VALUES
     ($1)
 RETURNING *;
@@ -37,7 +37,7 @@ RETURNING *;
 
 -- name: RoleUpdate :one
 UPDATE
-    role
+    t_role
 SET
     name = COALESCE($2, name),
     updated_at = CURRENT_TIMESTAMP
@@ -48,12 +48,12 @@ RETURNING *;
 
 -- name: RoleDelete :execrows
 DELETE FROM
-    role
+    t_role
 WHERE
     id = $1;
 
 
 -- name: RoleExists :one
 SELECT EXISTS(
-    SELECT 1 FROM role WHERE id = $1)
+    SELECT 1 FROM t_role WHERE id = $1)
 AS exists;

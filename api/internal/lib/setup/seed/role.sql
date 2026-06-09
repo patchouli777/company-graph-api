@@ -1,4 +1,4 @@
-INSERT INTO role (id, name) VALUES
+INSERT INTO t_role (id, name) VALUES
 (1, 'Developer'),
 (2, 'Senior Developer'),
 (3, 'Lead Developer'),

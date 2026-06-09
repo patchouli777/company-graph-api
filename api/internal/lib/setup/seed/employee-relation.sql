@@ -1,4 +1,4 @@
-INSERT INTO employee_relation (id_employee1, id_employee2, id_relation, id_project) VALUES
+INSERT INTO t_employee_relation (id_employee1, id_employee2, id_relation, id_project) VALUES
 (1, 2, 1, 1),  -- Alice Johnson is Colleague with Bob Smith on Website Redesign
 (1, 3, 3, 2),  -- Alice Johnson is Mentor to Carol Williams on Mobile App Development
 (2, 1, 4, 1),  -- Bob Smith is Mentee to Alice Johnson on Website Redesign

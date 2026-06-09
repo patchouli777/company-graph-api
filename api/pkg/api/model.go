@@ -18,12 +18,13 @@ type EmployeeUpdateRequest struct {
 }
 
 type EmployeeResponse struct {
-	ID           int32  `json:"id"`
-	Name         string `json:"name"`
-	Email        string `json:"email"`
-	IDMattermost string `json:"id_mattermost"`
-	CreatedAt    string `json:"created_at"`
-	UpdatedAt    string `json:"updated_at"`
+	ID           int32             `json:"id"`
+	Name         string            `json:"name"`
+	Email        string            `json:"email"`
+	IDMattermost string            `json:"id_mattermost"`
+	CreatedAt    string            `json:"created_at"`
+	UpdatedAt    string            `json:"updated_at"`
+	Projects     []ProjectResponse `json:"projects"`
 }
 
 type EmployeeFilterRequest struct {
@@ -39,11 +40,22 @@ type ProjectUpdateRequest struct {
 	Name *string `json:"name,omitempty"`
 }
 
+type ProjectResponseEmployee struct {
+	Id           int32  `json:"id"`
+	Name         string `json:"name"`
+	Email        string `json:"email"`
+	IdMattermost string `json:"id_mattermost"`
+	Role         string `json:"role"`
+}
+
 type ProjectResponse struct {
-	ID        int32  `json:"id"`
-	Name      string `json:"name"`
-	CreatedAt string `json:"created_at"`
-	UpdatedAt string `json:"updated_at"`
+	ID        int32                     `json:"id"`
+	Name      string                    `json:"name"`
+	StartedAt *string                   `json:"started_at"`
+	EndedAt   *string                   `json:"ended_at"`
+	CreatedAt string                    `json:"created_at"`
+	UpdatedAt string                    `json:"updated_at"`
+	Employees []ProjectResponseEmployee `json:"employees"`
 }
 
 type RoleCreateRequest struct {

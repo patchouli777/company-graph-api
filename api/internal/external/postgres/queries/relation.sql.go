@@ -10,7 +10,7 @@ import (
 )
 
 const relationCount = `-- name: RelationCount :one
-SELECT COUNT(*) FROM relation
+SELECT COUNT(*) FROM t_relation
 `
 
 func (q *Queries) RelationCount(ctx context.Context) (int64, error) {
@@ -21,8 +21,10 @@ func (q *Queries) RelationCount(ctx context.Context) (int64, error) {
 }
 
 const relationDelete = `-- name: RelationDelete :execrows
-DELETE FROM relation
-WHERE id = $1
+DELETE FROM
+    t_relation
+WHERE
+    id = $1
 `
 
 func (q *Queries) RelationDelete(ctx context.Context, id int32) (int64, error) {
@@ -34,7 +36,9 @@ func (q *Queries) RelationDelete(ctx context.Context, id int32) (int64, error) {
 }
 
 const relationExists = `-- name: RelationExists :one
-SELECT EXISTS(SELECT 1 FROM relation WHERE id = $1) AS exists
+SELECT EXISTS(
+    SELECT 1 FROM t_relation WHERE id = $1)
+AS exists
 `
 
 func (q *Queries) RelationExists(ctx context.Context, id int32) (bool, error) {
@@ -45,16 +49,16 @@ func (q *Queries) RelationExists(ctx context.Context, id int32) (bool, error) {
 }
 
 const relationInsert = `-- name: RelationInsert :one
-INSERT INTO relation (
-    name
-) VALUES (
-    $1
-) RETURNING id, name, created_at, updated_at
+INSERT INTO
+    t_relation (name)
+VALUES
+    ($1)
+RETURNING id, name, created_at, updated_at
 `
 
-func (q *Queries) RelationInsert(ctx context.Context, name string) (Relation, error) {
+func (q *Queries) RelationInsert(ctx context.Context, name string) (TRelation, error) {
 	row := q.db.QueryRow(ctx, relationInsert, name)
-	var i Relation
+	var i TRelation
 	err := row.Scan(
 		&i.ID,
 		&i.Name,
@@ -65,13 +69,17 @@ func (q *Queries) RelationInsert(ctx context.Context, name string) (Relation, er
 }
 
 const relationSelect = `-- name: RelationSelect :one
-SELECT id, name, created_at, updated_at FROM relation
-WHERE id = $1
+SELECT
+    id, name, created_at, updated_at
+FROM
+    t_relation
+WHERE
+    id = $1
 `
 
-func (q *Queries) RelationSelect(ctx context.Context, id int32) (Relation, error) {
+func (q *Queries) RelationSelect(ctx context.Context, id int32) (TRelation, error) {
 	row := q.db.QueryRow(ctx, relationSelect, id)
-	var i Relation
+	var i TRelation
 	err := row.Scan(
 		&i.ID,
 		&i.Name,
@@ -82,13 +90,17 @@ func (q *Queries) RelationSelect(ctx context.Context, id int32) (Relation, error
 }
 
 const relationSelectByName = `-- name: RelationSelectByName :one
-SELECT id, name, created_at, updated_at FROM relation
-WHERE name = $1
+SELECT
+    id, name, created_at, updated_at
+FROM
+    t_relation
+WHERE
+    name = $1
 `
 
-func (q *Queries) RelationSelectByName(ctx context.Context, name string) (Relation, error) {
+func (q *Queries) RelationSelectByName(ctx context.Context, name string) (TRelation, error) {
 	row := q.db.QueryRow(ctx, relationSelectByName, name)
-	var i Relation
+	var i TRelation
 	err := row.Scan(
 		&i.ID,
 		&i.Name,
@@ -99,10 +111,16 @@ func (q *Queries) RelationSelectByName(ctx context.Context, name string) (Relati
 }
 
 const relationSelectMany = `-- name: RelationSelectMany :many
-SELECT id, name, created_at, updated_at FROM relation
-ORDER BY id
-LIMIT $1
-OFFSET $2
+SELECT
+    id, name, created_at, updated_at
+FROM
+    t_relation
+ORDER BY
+    id
+LIMIT
+    $1
+OFFSET
+    $2
 `
 
 type RelationSelectManyParams struct {
@@ -110,15 +128,15 @@ type RelationSelectManyParams struct {
 	Offset int32
 }
 
-func (q *Queries) RelationSelectMany(ctx context.Context, arg RelationSelectManyParams) ([]Relation, error) {
+func (q *Queries) RelationSelectMany(ctx context.Context, arg RelationSelectManyParams) ([]TRelation, error) {
 	rows, err := q.db.Query(ctx, relationSelectMany, arg.Limit, arg.Offset)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []Relation
+	var items []TRelation
 	for rows.Next() {
-		var i Relation
+		var i TRelation
 		if err := rows.Scan(
 			&i.ID,
 			&i.Name,
@@ -136,11 +154,13 @@ func (q *Queries) RelationSelectMany(ctx context.Context, arg RelationSelectMany
 }
 
 const relationUpdate = `-- name: RelationUpdate :one
-UPDATE relation
+UPDATE
+    t_relation
 SET
     name = COALESCE($2, name),
     updated_at = CURRENT_TIMESTAMP
-WHERE id = $1
+WHERE
+    id = $1
 RETURNING id, name, created_at, updated_at
 `
 
@@ -149,9 +169,9 @@ type RelationUpdateParams struct {
 	Name string
 }
 
-func (q *Queries) RelationUpdate(ctx context.Context, arg RelationUpdateParams) (Relation, error) {
+func (q *Queries) RelationUpdate(ctx context.Context, arg RelationUpdateParams) (TRelation, error) {
 	row := q.db.QueryRow(ctx, relationUpdate, arg.ID, arg.Name)
-	var i Relation
+	var i TRelation
 	err := row.Scan(
 		&i.ID,
 		&i.Name,

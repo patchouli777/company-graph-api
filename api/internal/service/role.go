@@ -3,8 +3,8 @@ package service
 import (
 	"context"
 	"errors"
-	"fmt"
 	"tr-api/internal/domain"
+	"tr-api/internal/external/postgres/mapper"
 	"tr-api/internal/external/postgres/queries"
 
 	"github.com/jackc/pgx/v5"
@@ -50,7 +50,15 @@ func (s *RoleService) Create(ctx context.Context, cr RoleCreate) error {
 }
 
 func (s *RoleService) List(ctx context.Context, f RoleFilter) ([]domain.Role, error) {
-	return nil, fmt.Errorf("not implemented")
+	rolesSql, err := s.queries.RoleSelectMany(ctx, queries.RoleSelectManyParams{
+		Limit:  int32(f.Limit),
+		Offset: int32(f.Offset),
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	return mapper.RolesSqlToDomain(rolesSql), nil
 }
 
 func (s *RoleService) Update(ctx context.Context, id int32, upd RoleUpdate) error {

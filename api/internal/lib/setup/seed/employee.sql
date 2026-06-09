@@ -1,4 +1,4 @@
-INSERT INTO employee (id, name, email, id_mattermost) VALUES
+INSERT INTO t_employee (id, name, email, id_mattermost) VALUES
 (1, 'Alice Johnson', 'alice.johnson@example.com', 'alice_jm'),
 (2, 'Bob Smith', 'bob.smith@example.com', 'bob_smith'),
 (3, 'Carol Williams', 'carol.williams@example.com', 'carol_w'),

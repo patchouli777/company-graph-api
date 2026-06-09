@@ -3,8 +3,8 @@ package service
 import (
 	"context"
 	"errors"
-	"fmt"
 	"tr-api/internal/domain"
+	"tr-api/internal/external/postgres/mapper"
 	"tr-api/internal/external/postgres/queries"
 
 	"github.com/jackc/pgx/v5"
@@ -50,7 +50,15 @@ func (s *RelationService) Create(ctx context.Context, cr RelationCreate) error {
 }
 
 func (s *RelationService) List(ctx context.Context, f RelationFilter) ([]domain.Relation, error) {
-	return nil, fmt.Errorf("not implemented")
+	relationsSql, err := s.queries.RelationSelectMany(ctx, queries.RelationSelectManyParams{
+		Limit:  int32(f.Limit),
+		Offset: int32(f.Offset),
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	return mapper.RelationsSqlToDomain(relationsSql), nil
 }
 
 func (s *RelationService) Update(ctx context.Context, id int32, upd RelationUpdate) error {

@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 	"os"
-	"tr-api/internal/app"
 	"time"
+	"tr-api/internal/app"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/jackc/pgx/v5/stdlib"
@@ -49,10 +49,10 @@ func Populate(ctx context.Context, pool *pgxpool.Pool) error {
 	}
 
 	reset := []string{
-		"SELECT setval('employee_id_seq', (SELECT MAX(id) FROM employee));",
-		"SELECT setval('project_id_seq', (SELECT MAX(id) FROM project));",
-		"SELECT setval('role_id_seq', (SELECT MAX(id) FROM role));",
-		"SELECT setval('relation_id_seq', (SELECT MAX(id) FROM relation));",
+		"SELECT setval('t_employee_id_seq', (SELECT MAX(id) FROM t_employee));",
+		"SELECT setval('t_project_id_seq', (SELECT MAX(id) FROM t_project));",
+		"SELECT setval('t_role_id_seq', (SELECT MAX(id) FROM t_role));",
+		"SELECT setval('t_relation_id_seq', (SELECT MAX(id) FROM t_relation));",
 	}
 
 	for _, r := range reset {
