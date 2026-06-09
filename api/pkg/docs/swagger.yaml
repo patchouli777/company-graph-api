@@ -1,0 +1,802 @@
+basePath: /api
+definitions:
+  api.EmployeeCreateRequest:
+    properties:
+      email:
+        type: string
+      id_mattermost:
+        type: string
+      name:
+        type: string
+    type: object
+  api.EmployeeResponse:
+    properties:
+      created_at:
+        type: string
+      email:
+        type: string
+      id:
+        type: integer
+      id_mattermost:
+        type: string
+      name:
+        type: string
+      projects:
+        items:
+          $ref: '#/definitions/api.ProjectResponse'
+        type: array
+      updated_at:
+        type: string
+    type: object
+  api.EmployeeUpdateRequest:
+    properties:
+      email:
+        type: string
+      id_mattermost:
+        type: string
+      name:
+        type: string
+    type: object
+  api.ErrorResponse:
+    properties:
+      errors:
+        additionalProperties:
+          type: string
+        type: object
+      success:
+        type: boolean
+    type: object
+  api.ProjectCreateRequest:
+    properties:
+      name:
+        type: string
+    type: object
+  api.ProjectResponse:
+    properties:
+      created_at:
+        type: string
+      employees:
+        items:
+          $ref: '#/definitions/api.ProjectResponseEmployee'
+        type: array
+      ended_at:
+        type: string
+      id:
+        type: integer
+      name:
+        type: string
+      started_at:
+        type: string
+      updated_at:
+        type: string
+    type: object
+  api.ProjectResponseEmployee:
+    properties:
+      email:
+        type: string
+      id:
+        type: integer
+      id_mattermost:
+        type: string
+      name:
+        type: string
+      role:
+        type: string
+    type: object
+  api.ProjectUpdateRequest:
+    properties:
+      name:
+        type: string
+    type: object
+  api.RelationCreateRequest:
+    properties:
+      name:
+        type: string
+    type: object
+  api.RelationResponse:
+    properties:
+      created_at:
+        type: string
+      id:
+        type: integer
+      name:
+        type: string
+      updated_at:
+        type: string
+    type: object
+  api.RelationUpdateRequest:
+    properties:
+      name:
+        type: string
+    type: object
+  api.RoleCreateRequest:
+    properties:
+      name:
+        type: string
+    type: object
+  api.RoleResponse:
+    properties:
+      created_at:
+        type: string
+      id:
+        type: integer
+      name:
+        type: string
+      updated_at:
+        type: string
+    type: object
+  api.RoleUpdateRequest:
+    properties:
+      name:
+        type: string
+    type: object
+host: localhost:8090
+info:
+  contact: {}
+  description: This is a sample production server.
+  title: Projects management app API
+  version: "1.0"
+paths:
+  /employees:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve a list of employees with optional limit and offset filtering
+      parameters:
+      - default: 100
+        description: Maximum number of results (1-1000)
+        in: query
+        name: limit
+        type: integer
+      - default: 0
+        description: Number of results to skip
+        in: query
+        name: offset
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: List of employees
+          schema:
+            items:
+              $ref: '#/definitions/api.EmployeeResponse'
+            type: array
+        "400":
+          description: Invalid limit or offset parameter
+          schema:
+            $ref: '#/definitions/api.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/api.ErrorResponse'
+      summary: List all employees
+      tags:
+      - employees
+    post:
+      consumes:
+      - application/json
+      description: Create a new employee with name, email, and optional Mattermost
+        ID
+      parameters:
+      - description: Employee creation data
+        in: body
+        name: employee
+        required: true
+        schema:
+          $ref: '#/definitions/api.EmployeeCreateRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Employee created successfully
+        "400":
+          description: Invalid JSON or missing required fields (name, email)
+          schema:
+            $ref: '#/definitions/api.ErrorResponse'
+        "409":
+          description: Email already exists
+          schema:
+            $ref: '#/definitions/api.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/api.ErrorResponse'
+      summary: Create a new employee
+      tags:
+      - employees
+  /employees/{id}:
+    delete:
+      consumes:
+      - application/json
+      description: Remove an employee by providing the employee ID
+      parameters:
+      - description: Employee ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: Employee deleted successfully
+        "400":
+          description: Invalid employee ID
+          schema:
+            $ref: '#/definitions/api.ErrorResponse'
+        "404":
+          description: Employee not found
+          schema:
+            $ref: '#/definitions/api.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/api.ErrorResponse'
+      summary: Delete an employee
+      tags:
+      - employees
+    get:
+      consumes:
+      - application/json
+      description: Retrieve employee details by providing the employee ID
+      parameters:
+      - description: Employee ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Employee found
+          schema:
+            $ref: '#/definitions/api.EmployeeResponse'
+        "400":
+          description: Invalid employee ID
+          schema:
+            $ref: '#/definitions/api.ErrorResponse'
+        "404":
+          description: Employee not found
+          schema:
+            $ref: '#/definitions/api.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/api.ErrorResponse'
+      summary: Get an employee by ID
+      tags:
+      - employees
+    patch:
+      consumes:
+      - application/json
+      description: Update employee details (name, email, or Mattermost ID) by ID.
+        At least one field must be provided
+      parameters:
+      - description: Employee ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Employee update data (name, email, or id_mattermost)
+        in: body
+        name: employee
+        required: true
+        schema:
+          $ref: '#/definitions/api.EmployeeUpdateRequest'
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: Employee updated successfully
+        "400":
+          description: Invalid ID or no fields to update
+          schema:
+            $ref: '#/definitions/api.ErrorResponse'
+        "404":
+          description: Employee not found
+          schema:
+            $ref: '#/definitions/api.ErrorResponse'
+        "409":
+          description: Email already exists
+          schema:
+            $ref: '#/definitions/api.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/api.ErrorResponse'
+      summary: Update an employee partially
+      tags:
+      - employees
+  /projects:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve a list of all projects - currently not implemented
+      produces:
+      - application/json
+      responses:
+        "400":
+          description: Endpoint not implemented
+          schema:
+            $ref: '#/definitions/api.ErrorResponse'
+      summary: List all projects
+      tags:
+      - projects
+    post:
+      consumes:
+      - application/json
+      description: Create a new project with the provided name
+      parameters:
+      - description: Project creation data
+        in: body
+        name: project
+        required: true
+        schema:
+          $ref: '#/definitions/api.ProjectCreateRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Project created successfully
+        "400":
+          description: Invalid JSON or missing required field (name)
+          schema:
+            $ref: '#/definitions/api.ErrorResponse'
+        "409":
+          description: Project name already exists
+          schema:
+            $ref: '#/definitions/api.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/api.ErrorResponse'
+      summary: Create a new project
+      tags:
+      - projects
+  /projects/{id}:
+    delete:
+      consumes:
+      - application/json
+      description: Remove a project by providing the project ID
+      parameters:
+      - description: Project ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: Project deleted successfully
+        "400":
+          description: Invalid project ID
+          schema:
+            $ref: '#/definitions/api.ErrorResponse'
+        "404":
+          description: Project not found
+          schema:
+            $ref: '#/definitions/api.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/api.ErrorResponse'
+      summary: Delete a project
+      tags:
+      - projects
+    get:
+      consumes:
+      - application/json
+      description: Retrieve project details including associated employees by providing
+        the project ID
+      parameters:
+      - description: Project ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Project found with employees
+          schema:
+            $ref: '#/definitions/api.ProjectResponse'
+        "400":
+          description: Invalid project ID
+          schema:
+            $ref: '#/definitions/api.ErrorResponse'
+        "404":
+          description: Project not found
+          schema:
+            $ref: '#/definitions/api.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/api.ErrorResponse'
+      summary: Get a project by ID with employees
+      tags:
+      - projects
+    patch:
+      consumes:
+      - application/json
+      description: Update project name by ID. At least the name field must be provided
+      parameters:
+      - description: Project ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Project update data (name)
+        in: body
+        name: project
+        required: true
+        schema:
+          $ref: '#/definitions/api.ProjectUpdateRequest'
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: Project updated successfully
+        "400":
+          description: Invalid ID or no fields to update
+          schema:
+            $ref: '#/definitions/api.ErrorResponse'
+        "404":
+          description: Project not found
+          schema:
+            $ref: '#/definitions/api.ErrorResponse'
+        "409":
+          description: Project name already exists
+          schema:
+            $ref: '#/definitions/api.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/api.ErrorResponse'
+      summary: Update a project partially
+      tags:
+      - projects
+  /relations:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve a list of relations with optional limit and offset filtering
+      parameters:
+      - default: 100
+        description: Maximum number of results (1-1000)
+        in: query
+        name: limit
+        type: integer
+      - default: 0
+        description: Number of results to skip
+        in: query
+        name: offset
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: List of relations
+          schema:
+            items:
+              $ref: '#/definitions/api.RelationResponse'
+            type: array
+        "400":
+          description: Invalid limit or offset parameter
+          schema:
+            $ref: '#/definitions/api.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/api.ErrorResponse'
+      summary: List all relations
+      tags:
+      - relations
+    post:
+      consumes:
+      - application/json
+      description: Create a new relation with the provided name
+      parameters:
+      - description: Relation creation data
+        in: body
+        name: relation
+        required: true
+        schema:
+          $ref: '#/definitions/api.RelationCreateRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Relation created successfully
+        "400":
+          description: Invalid JSON or missing required field (name)
+          schema:
+            $ref: '#/definitions/api.ErrorResponse'
+        "409":
+          description: Relation name already exists
+          schema:
+            $ref: '#/definitions/api.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/api.ErrorResponse'
+      summary: Create a new relation
+      tags:
+      - relations
+  /relations/{id}:
+    delete:
+      consumes:
+      - application/json
+      description: Remove a relation by providing the relation ID
+      parameters:
+      - description: Relation ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: Relation deleted successfully
+        "400":
+          description: Invalid relation ID
+          schema:
+            $ref: '#/definitions/api.ErrorResponse'
+        "404":
+          description: Relation not found
+          schema:
+            $ref: '#/definitions/api.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/api.ErrorResponse'
+      summary: Delete a relation
+      tags:
+      - relations
+    get:
+      consumes:
+      - application/json
+      description: Retrieve relation details by providing the relation ID
+      parameters:
+      - description: Relation ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Relation found
+          schema:
+            $ref: '#/definitions/api.RelationResponse'
+        "400":
+          description: Invalid relation ID
+          schema:
+            $ref: '#/definitions/api.ErrorResponse'
+        "404":
+          description: Relation not found
+          schema:
+            $ref: '#/definitions/api.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/api.ErrorResponse'
+      summary: Get a relation by ID
+      tags:
+      - relations
+    patch:
+      consumes:
+      - application/json
+      description: Update relation name by ID. At least the name field must be provided
+      parameters:
+      - description: Relation ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Relation update data (name)
+        in: body
+        name: relation
+        required: true
+        schema:
+          $ref: '#/definitions/api.RelationUpdateRequest'
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: Relation updated successfully
+        "400":
+          description: Invalid ID or no fields to update
+          schema:
+            $ref: '#/definitions/api.ErrorResponse'
+        "404":
+          description: Relation not found
+          schema:
+            $ref: '#/definitions/api.ErrorResponse'
+        "409":
+          description: Relation name already exists
+          schema:
+            $ref: '#/definitions/api.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/api.ErrorResponse'
+      summary: Update a relation partially
+      tags:
+      - relations
+  /roles:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve a list of roles with optional limit and offset filtering
+      parameters:
+      - default: 100
+        description: Maximum number of results (1-1000)
+        in: query
+        name: limit
+        type: integer
+      - default: 0
+        description: Number of results to skip
+        in: query
+        name: offset
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: List of roles
+          schema:
+            items:
+              $ref: '#/definitions/api.RoleResponse'
+            type: array
+        "400":
+          description: Invalid limit or offset parameter
+          schema:
+            $ref: '#/definitions/api.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/api.ErrorResponse'
+      summary: List all roles
+      tags:
+      - roles
+    post:
+      consumes:
+      - application/json
+      description: Create a new role with the provided name
+      parameters:
+      - description: Role creation data
+        in: body
+        name: role
+        required: true
+        schema:
+          $ref: '#/definitions/api.RoleCreateRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Role created successfully
+        "400":
+          description: Invalid JSON or missing required field (name)
+          schema:
+            $ref: '#/definitions/api.ErrorResponse'
+        "409":
+          description: Role name already exists
+          schema:
+            $ref: '#/definitions/api.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/api.ErrorResponse'
+      summary: Create a new role
+      tags:
+      - roles
+  /roles/{id}:
+    delete:
+      consumes:
+      - application/json
+      description: Remove a role by providing the role ID
+      parameters:
+      - description: Role ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: Role deleted successfully
+        "400":
+          description: Invalid role ID
+          schema:
+            $ref: '#/definitions/api.ErrorResponse'
+        "404":
+          description: Role not found
+          schema:
+            $ref: '#/definitions/api.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/api.ErrorResponse'
+      summary: Delete a role
+      tags:
+      - roles
+    get:
+      consumes:
+      - application/json
+      description: Retrieve role details by providing the role ID
+      parameters:
+      - description: Role ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Role found
+          schema:
+            $ref: '#/definitions/api.RoleResponse'
+        "400":
+          description: Invalid role ID
+          schema:
+            $ref: '#/definitions/api.ErrorResponse'
+        "404":
+          description: Role not found
+          schema:
+            $ref: '#/definitions/api.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/api.ErrorResponse'
+      summary: Get a role by ID
+      tags:
+      - roles
+    patch:
+      consumes:
+      - application/json
+      description: Update role name by ID. At least the name field must be provided
+      parameters:
+      - description: Role ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Role update data (name)
+        in: body
+        name: role
+        required: true
+        schema:
+          $ref: '#/definitions/api.RoleUpdateRequest'
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: Role updated successfully
+        "400":
+          description: Invalid ID or no fields to update
+          schema:
+            $ref: '#/definitions/api.ErrorResponse'
+        "404":
+          description: Role not found
+          schema:
+            $ref: '#/definitions/api.ErrorResponse'
+        "409":
+          description: Role name already exists
+          schema:
+            $ref: '#/definitions/api.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/api.ErrorResponse'
+      summary: Update a role partially
+      tags:
+      - roles
+swagger: "2.0"

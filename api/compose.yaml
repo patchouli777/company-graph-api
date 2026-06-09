@@ -1,3 +1,4 @@
+name: t-api
 services:
   db:
     image: postgres:latest
