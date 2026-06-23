@@ -72,11 +72,19 @@ func (c *Client) SendSurvey(webhookUrl string, msg MattermostMessage) (*http.Res
 	return resp, nil
 }
 
-func (c *Client) OpenDialog(payload DialogOpenRequest) (*http.Response, error) {
-	payloadBytes, err := json.Marshal(payload)
+func (c *Client) OpenDialog(triggerId string, dialog Dialog) (*http.Response, error) {
+	reqBody := DialogOpenRequest{
+		TriggerID: triggerId,
+		URL:       "https://lushness-scrunch-unmatched.ngrok-free.dev/api/mm/dialog/submit",
+		Dialog:    dialog,
+	}
+
+	payloadBytes, err := json.Marshal(reqBody)
 	if err != nil {
 		return nil, err
 	}
+
+	fmt.Println(string(payloadBytes))
 
 	apiURL := c.baseURL + "/api/v4/actions/dialogs/open"
 	req, err := http.NewRequest("POST", apiURL, bytes.NewReader(payloadBytes))

@@ -1,5 +1,10 @@
 package service
 
+type ListBaseFilter struct {
+	Offset int
+	Limit  int
+}
+
 type EmployeeCreate struct {
 	Name         string
 	Email        string
@@ -13,8 +18,13 @@ type EmployeeUpdate struct {
 }
 
 type EmployeeFilter struct {
-	Offset int
-	Limit  int
+	Include []string
+}
+
+type EmployeesFilter struct {
+	Include []string
+	Offset  int
+	Limit   int
 }
 
 type ProjectCreate struct {
@@ -26,8 +36,13 @@ type ProjectUpdate struct {
 }
 
 type ProjectFilter struct {
-	Offset int
-	Limit  int
+	Include []string
+}
+
+type ProjectsFilter struct {
+	Include []string
+	Offset  int
+	Limit   int
 }
 
 type RoleCreate struct {
@@ -52,6 +67,30 @@ type RelationUpdate struct {
 }
 
 type RelationFilter struct {
+	Offset int
+	Limit  int
+}
+type EmployeeTagCreate struct {
+	Name string
+}
+
+type EmployeeTagUpdate struct {
+	Name *string
+}
+
+type EmployeeTagFilter struct {
+	Offset int
+	Limit  int
+}
+type TeamCreate struct {
+	Name string
+}
+
+type TeamUpdate struct {
+	Name *string
+}
+
+type TeamFilter struct {
 	Offset int
 	Limit  int
 }

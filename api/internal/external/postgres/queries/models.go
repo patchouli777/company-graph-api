@@ -21,17 +21,23 @@ type TEmployeeProject struct {
 	IDEmployee int32
 	IDProject  int32
 	IDRole     int32
+	IDTeam     int32
 	CreatedAt  pgtype.Timestamptz
 	UpdatedAt  pgtype.Timestamptz
 }
 
 type TEmployeeRelation struct {
-	IDEmployee1 int32
-	IDEmployee2 int32
-	IDRelation  int32
-	IDProject   int32
-	CreatedAt   pgtype.Timestamptz
-	UpdatedAt   pgtype.Timestamptz
+	IDEmployeeFrom int32
+	IDEmployeeTo   int32
+	IDRelation     int32
+	IDProject      int32
+	CreatedAt      pgtype.Timestamptz
+	UpdatedAt      pgtype.Timestamptz
+}
+
+type TEmployeeTag struct {
+	IDEmployee int32
+	IDTag      int32
 }
 
 type TProject struct {
@@ -51,6 +57,20 @@ type TRelation struct {
 }
 
 type TRole struct {
+	ID        int32
+	Name      string
+	CreatedAt pgtype.Timestamptz
+	UpdatedAt pgtype.Timestamptz
+}
+
+type TTag struct {
+	ID        int32
+	Name      string
+	CreatedAt pgtype.Timestamptz
+	UpdatedAt pgtype.Timestamptz
+}
+
+type TTeam struct {
 	ID        int32
 	Name      string
 	CreatedAt pgtype.Timestamptz

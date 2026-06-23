@@ -2,8 +2,9 @@ package service
 
 import (
 	"context"
+	"encoding/json"
+	"slices"
 	"tr-api/internal/domain"
-	"tr-api/internal/external/postgres/mapper"
 	"tr-api/internal/external/postgres/queries"
 )
 
@@ -15,13 +16,17 @@ func NewEmployeeService(q *queries.Queries) *EmployeeService {
 	return &EmployeeService{queries: q}
 }
 
-func (s *EmployeeService) Get(ctx context.Context, id int32) (*domain.Employee, error) {
-	employeeSql, err := s.queries.EmployeeSelectFull(ctx, id)
+func (s *EmployeeService) Get(ctx context.Context, id int32, f EmployeeFilter) (*domain.Employee, error) {
+	includeProjects := slices.Contains(f.Include, "projects")
+	employeeSql, err := s.queries.EmployeeSelect(ctx, queries.EmployeeSelectParams{
+		ID:              id,
+		IncludeProjects: includeProjects,
+	})
 	if err != nil {
 		return nil, err
 	}
 
-	return mapper.EmployeeSqlToDomain(&employeeSql)
+	return s.employeeSqlToDomain(&employeeSql)
 }
 
 func (s *EmployeeService) Create(ctx context.Context, cr EmployeeCreate) error {
@@ -37,16 +42,18 @@ func (s *EmployeeService) Create(ctx context.Context, cr EmployeeCreate) error {
 	return nil
 }
 
-func (s *EmployeeService) List(ctx context.Context, f EmployeeFilter) ([]domain.Employee, error) {
-	employeesSql, err := s.queries.EmployeeSelectManyWithProjects(ctx, queries.EmployeeSelectManyWithProjectsParams{
-		Limit:  int32(f.Limit),
-		Offset: int32(f.Offset),
+func (s *EmployeeService) List(ctx context.Context, f EmployeesFilter) ([]domain.Employee, error) {
+	includeProjects := slices.Contains(f.Include, "projects")
+	employeesSql, err := s.queries.EmployeeSelectMany(ctx, queries.EmployeeSelectManyParams{
+		IncludeProjects: includeProjects,
+		Limit:           int32(f.Limit),
+		Offset:          int32(f.Offset),
 	})
 	if err != nil {
 		return nil, err
 	}
 
-	return mapper.EmployeesSqlToDomain(employeesSql)
+	return s.employeesSqlToDomain(employeesSql)
 }
 
 // TODO: partial update
@@ -70,4 +77,48 @@ func (s *EmployeeService) Delete(ctx context.Context, id int32) error {
 	}
 
 	return nil
+}
+
+func (s *EmployeeService) employeeSqlToDomain(employeeSql *queries.EmployeeSelectRow) (*domain.Employee, error) {
+	var projects []domain.Project
+	err := json.Unmarshal(employeeSql.Projects, &projects)
+	if err != nil {
+		return nil, err
+	}
+
+	emp := domain.Employee{
+		ID:           employeeSql.ID,
+		Name:         employeeSql.Name,
+		Email:        employeeSql.Email,
+		IDMattermost: employeeSql.IDMattermost,
+		CreatedAt:    employeeSql.CreatedAt.Time,
+		UpdatedAt:    employeeSql.UpdatedAt.Time,
+		Projects:     projects,
+	}
+
+	return &emp, nil
+}
+
+func (s *EmployeeService) employeesSqlToDomain(employeesSql []queries.EmployeeSelectManyRow) ([]domain.Employee, error) {
+	employees := make([]domain.Employee, len(employeesSql))
+
+	for i, e := range employeesSql {
+		var projects []domain.Project
+		err := json.Unmarshal(employeesSql[i].Projects, &projects)
+		if err != nil {
+			return nil, err
+		}
+
+		employees[i] = domain.Employee{
+			ID:           e.ID,
+			Name:         e.Name,
+			Email:        e.Email,
+			IDMattermost: e.IDMattermost,
+			CreatedAt:    e.CreatedAt.Time,
+			UpdatedAt:    e.UpdatedAt.Time,
+			Projects:     projects,
+		}
+	}
+
+	return employees, nil
 }

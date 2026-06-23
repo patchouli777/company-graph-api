@@ -36,15 +36,22 @@ type MattermostMessage struct {
 	Attachments []Attachment `json:"attachments"`
 }
 
+type SelectOption struct {
+	Text  string `json:"text"`
+	Value string `json:"value"`
+}
+
 // DialogElement represents a single form element in the dialog
 type DialogElement struct {
-	DisplayName string `json:"display_name"`
-	Name        string `json:"name"`
-	Type        string `json:"type"`
-	Default     string `json:"default,omitempty"`
-	HelpText    string `json:"help_text,omitempty"`
-	Optional    bool   `json:"optional"`
-	Placeholder string `json:"placeholder,omitempty"`
+	DisplayName string         `json:"display_name"`
+	Name        string         `json:"name"`
+	Type        string         `json:"type"`
+	Default     string         `json:"default,omitempty"`
+	HelpText    string         `json:"help_text,omitempty"`
+	Multiselect bool           `json:"multiselect,omitempty"`
+	Optional    bool           `json:"optional"`
+	Placeholder string         `json:"placeholder,omitempty"`
+	Options     []SelectOption `json:"options"`
 }
 
 // Dialog represents the interactive dialog structure

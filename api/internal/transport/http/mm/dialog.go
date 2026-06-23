@@ -9,17 +9,23 @@ import (
 	h "tr-api/internal/transport/http"
 )
 
-func NewDialogHandler(mmClient *mattermost.Client) *DialogHandler {
+type SurveyService interface {
+	Build(mmEmployeeId string) mattermost.Dialog
+}
+
+func NewDialogHandler(mmClient *mattermost.Client, surveyService SurveyService) *DialogHandler {
 	return &DialogHandler{
-		mmClient: mmClient,
+		mmClient:      mmClient,
+		surveyService: surveyService,
 	}
 }
 
 type DialogHandler struct {
-	mmClient *mattermost.Client
+	surveyService SurveyService
+	mmClient      *mattermost.Client
 }
 
-func (ah *DialogHandler) Post(w http.ResponseWriter, r *http.Request) {
+func (dh *DialogHandler) Post(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 
 	var p DialogPostRequest
@@ -30,14 +36,9 @@ func (ah *DialogHandler) Post(w http.ResponseWriter, r *http.Request) {
 	}
 	defer r.Body.Close()
 
-	dialog := createEditDialog()
-	reqBody := mattermost.DialogOpenRequest{
-		TriggerID: p.TriggerID,
-		URL:       "https://lushness-scrunch-unmatched.ngrok-free.dev/api/mm/dialog/submit",
-		Dialog:    dialog,
-	}
+	dialog := dh.surveyService.Build(p.UserID)
 
-	resp, err := ah.mmClient.OpenDialog(reqBody)
+	resp, err := dh.mmClient.OpenDialog(p.TriggerID, dialog)
 	if err != nil {
 		h.WriteError(ctx, w, err, http.StatusInternalServerError, err.Error())
 		return
@@ -54,7 +55,7 @@ func (ah *DialogHandler) Post(w http.ResponseWriter, r *http.Request) {
 	h.WriteResponse(ctx, w, http.StatusOK, nil)
 }
 
-func (ah *DialogHandler) SubmitPost(w http.ResponseWriter, r *http.Request) {
+func (dh *DialogHandler) SubmitPost(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 
 	var req mattermost.DialogSubmitRequest
@@ -95,7 +96,7 @@ func (ah *DialogHandler) SubmitPost(w http.ResponseWriter, r *http.Request) {
 	_, _ = w.Write([]byte(`{"status":"submitted"}`))
 }
 
-func (ah *DialogHandler) Get(w http.ResponseWriter, r *http.Request) {
+func (dh *DialogHandler) Get(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	h.WriteError(ctx, w, h.ErrNotImplemented, http.StatusBadRequest, h.ErrNotImplemented.Error())
 }

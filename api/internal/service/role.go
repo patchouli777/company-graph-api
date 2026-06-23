@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"tr-api/internal/domain"
-	"tr-api/internal/external/postgres/mapper"
 	"tr-api/internal/external/postgres/queries"
 
 	"github.com/jackc/pgx/v5"
@@ -20,7 +19,7 @@ func NewRoleService(q *queries.Queries) *RoleService {
 }
 
 func (s *RoleService) Get(ctx context.Context, id int32) (*domain.Role, error) {
-	role, err := s.queries.RoleSelect(ctx, id)
+	roleSql, err := s.queries.RoleSelect(ctx, id)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, ErrRoleNotFound
@@ -28,12 +27,8 @@ func (s *RoleService) Get(ctx context.Context, id int32) (*domain.Role, error) {
 		return nil, err
 	}
 
-	return &domain.Role{
-		ID:        role.ID,
-		Name:      role.Name,
-		CreatedAt: role.CreatedAt.Time,
-		UpdatedAt: role.UpdatedAt.Time,
-	}, nil
+	role := s.roleSqlToDomain(&roleSql)
+	return &role, nil
 }
 
 func (s *RoleService) Create(ctx context.Context, cr RoleCreate) error {
@@ -58,7 +53,7 @@ func (s *RoleService) List(ctx context.Context, f RoleFilter) ([]domain.Role, er
 		return nil, err
 	}
 
-	return mapper.RolesSqlToDomain(rolesSql), nil
+	return s.rolesSqlToDomain(rolesSql), nil
 }
 
 func (s *RoleService) Update(ctx context.Context, id int32, upd RoleUpdate) error {
@@ -96,4 +91,21 @@ func (s *RoleService) Delete(ctx context.Context, id int32) error {
 	}
 
 	return nil
+}
+
+func (s *RoleService) rolesSqlToDomain(rolesSql []queries.TRole) []domain.Role {
+	roles := make([]domain.Role, len(rolesSql))
+
+	for i, r := range rolesSql {
+		roles[i] = s.roleSqlToDomain(&r)
+	}
+
+	return roles
+}
+
+func (s *RoleService) roleSqlToDomain(roleSql *queries.TRole) domain.Role {
+	return domain.Role{
+		ID:   roleSql.ID,
+		Name: roleSql.Name,
+	}
 }

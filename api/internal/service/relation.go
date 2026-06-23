@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"tr-api/internal/domain"
-	"tr-api/internal/external/postgres/mapper"
 	"tr-api/internal/external/postgres/queries"
 
 	"github.com/jackc/pgx/v5"
@@ -28,12 +27,8 @@ func (s *RelationService) Get(ctx context.Context, id int32) (*domain.Relation, 
 		return nil, err
 	}
 
-	return &domain.Relation{
-		ID:        rel.ID,
-		Name:      rel.Name,
-		CreatedAt: rel.CreatedAt.Time,
-		UpdatedAt: rel.UpdatedAt.Time,
-	}, nil
+	relation := s.relationSqlToDomain(&rel)
+	return &relation, nil
 }
 
 func (s *RelationService) Create(ctx context.Context, cr RelationCreate) error {
@@ -58,7 +53,7 @@ func (s *RelationService) List(ctx context.Context, f RelationFilter) ([]domain.
 		return nil, err
 	}
 
-	return mapper.RelationsSqlToDomain(relationsSql), nil
+	return s.relationsSqlToDomain(relationsSql), nil
 }
 
 func (s *RelationService) Update(ctx context.Context, id int32, upd RelationUpdate) error {
@@ -96,4 +91,21 @@ func (s *RelationService) Delete(ctx context.Context, id int32) error {
 	}
 
 	return nil
+}
+
+func (s *RelationService) relationSqlToDomain(relationSql *queries.TRelation) domain.Relation {
+	return domain.Relation{
+		ID:   relationSql.ID,
+		Name: relationSql.Name,
+	}
+}
+
+func (s *RelationService) relationsSqlToDomain(relationsSql []queries.TRelation) []domain.Relation {
+	relations := make([]domain.Relation, len(relationsSql))
+
+	for i, r := range relationsSql {
+		relations[i] = s.relationSqlToDomain(&r)
+	}
+
+	return relations
 }

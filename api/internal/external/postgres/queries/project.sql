@@ -1,11 +1,4 @@
 -- name: ProjectSelect :one
-SELECT * FROM
-    t_project
-WHERE
-    id = $1;
-
-
--- name: ProjectSelectWithEmployees :one
 SELECT
     p.id,
     p.name,
@@ -24,36 +17,59 @@ SELECT
     ) FILTER (WHERE e.id IS NOT NULL) AS employees
 FROM
     t_project p
-JOIN
+LEFT JOIN
     t_employee_project ep
 ON
-    ep.id_project = p.id
-JOIN
+    true = sqlc.arg('include_employees')::bool AND ep.id_project = p.id
+LEFT JOIN
     t_employee e
 ON
-    e.id = ep.id_employee
-JOIN
+    true = sqlc.arg('include_employees')::bool AND e.id = ep.id_employee
+LEFT JOIN
     t_role r
 ON
-    r.id = ep.id_role
+    true = sqlc.arg('include_employees')::bool AND r.id = ep.id_role
 WHERE
     p.id = $1
 GROUP BY
     p.id;
 
 
--- name: ProjectSelectByName :one
-SELECT * FROM
-    t_project
-WHERE
-    name = $1;
-
-
 -- name: ProjectSelectMany :many
-SELECT * FROM
-    t_project
+SELECT
+    p.id,
+    p.name,
+    p.started_at,
+    p.ended_at,
+    p.created_at,
+    p.updated_at,
+    json_agg(
+        json_build_object(
+            'id', e.id,
+            'name', e.name,
+            'email', e.email,
+            'id_mattermost', e.id_mattermost,
+            'role', r.name
+        )
+    ) FILTER (WHERE e.id IS NOT NULL) AS employees
+FROM
+    t_project p
+LEFT JOIN
+    t_employee_project ep
+ON
+    true = sqlc.arg('include_employees')::bool AND ep.id_project = p.id
+LEFT JOIN
+    t_employee e
+ON
+    true = sqlc.arg('include_employees')::bool AND e.id = ep.id_employee
+LEFT JOIN
+    t_role r
+ON
+    true = sqlc.arg('include_employees')::bool AND r.id = ep.id_role
+GROUP BY
+    p.id
 ORDER BY
-    id
+    p.id
 LIMIT
     $1
 OFFSET

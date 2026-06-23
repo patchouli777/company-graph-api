@@ -32,17 +32,17 @@ func RecreateSchema(pool *pgxpool.Pool) error {
 func Populate(ctx context.Context, pool *pgxpool.Pool) error {
 	root := app.GetProjectRoot()
 
-	scripts := []string{
-		"/internal/lib/setup/seed/employee.sql",
-		"/internal/lib/setup/seed/project.sql",
-		"/internal/lib/setup/seed/relation.sql",
-		"/internal/lib/setup/seed/role.sql",
-		"/internal/lib/setup/seed/employee-project.sql",
-		"/internal/lib/setup/seed/employee-relation.sql",
+	seedDirRel := "/internal/lib/setup/seed"
+	seedDirAbs := root + seedDirRel
+	files, err := os.ReadDir(seedDirAbs)
+	if err != nil {
+		return err
 	}
 
-	for _, script := range scripts {
-		err := execQuery(ctx, pool, root+script)
+	// NOTE: sql seed scripts must be executed in specific order
+	for _, file := range files {
+		script := file.Name()
+		err := execQuery(ctx, pool, seedDirAbs+"/"+script)
 		if err != nil {
 			return err
 		}
@@ -53,6 +53,8 @@ func Populate(ctx context.Context, pool *pgxpool.Pool) error {
 		"SELECT setval('t_project_id_seq', (SELECT MAX(id) FROM t_project));",
 		"SELECT setval('t_role_id_seq', (SELECT MAX(id) FROM t_role));",
 		"SELECT setval('t_relation_id_seq', (SELECT MAX(id) FROM t_relation));",
+		"SELECT setval('t_team_id_seq', (SELECT MAX(id) FROM t_team));",
+		"SELECT setval('t_tag_id_seq', (SELECT MAX(id) FROM t_tag));",
 	}
 
 	for _, r := range reset {

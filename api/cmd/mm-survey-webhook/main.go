@@ -9,26 +9,11 @@ import (
 )
 
 func main() {
-	// ctx := context.Background()
-
 	cfg, err := app.GetConfig()
 	if err != nil {
 		log.Fatalf("failed to get config: %v", err)
 	}
 
-	// pool, err := postgres.Open(ctx, cfg.Postgres)
-	// if err != nil {
-	// 	log.Fatalf("failed to create pgxpool: %v", err)
-	// }
-
-	// q := queries.New(pool)
-	// projectService := service.NewProjectService(q)
-	// proj, err := projectService.GetWithEmployees(ctx, 1)
-	// if err != nil {
-	// 	log.Fatalf("failed to get project")
-	// }
-
-	// fmt.Println(proj)
 	logger := app.NewLogger(cfg.Logger)
 	mmClient, err := mattermost.NewClient(cfg.Mattermost, logger)
 	if err != nil {
@@ -50,7 +35,7 @@ func main() {
 						Style:   "primary",
 						Tooltip: "click to edit",
 						Integration: mattermost.Integration{
-							URL: "https://lushness-scrunch-unmatched.ngrok-free.dev/api/mm/dialog",
+							URL: cfg.ApiSubmitUrl,
 							Context: mattermost.Context{
 								Action: "Action1",
 								UserID: "UserID1",

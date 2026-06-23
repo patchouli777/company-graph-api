@@ -17,3 +17,13 @@ type Relation struct {
 	CreatedAt time.Time
 	UpdatedAt time.Time
 }
+
+type Team struct {
+	ID   int32
+	Name string
+}
+
+type EmployeeTag struct {
+	ID   int32
+	Name string
+}

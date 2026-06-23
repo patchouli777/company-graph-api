@@ -10,6 +10,8 @@ import (
 	"tr-api/internal/domain"
 	"tr-api/internal/service"
 	"tr-api/pkg/api"
+
+	"github.com/ggicci/httpin"
 )
 
 type RelationService interface {
@@ -65,48 +67,29 @@ func (rlh *RelationsHandler) Get(w http.ResponseWriter, r *http.Request) {
 	WriteResponse(ctx, w, http.StatusOK, relationToResponse(relation))
 }
 
-// List retrieves all relations with filtering options
+// List lists relations with pagination.
 //
-//	@Summary		List all relations
-//	@Description	Retrieve a list of relations with optional limit and offset filtering
+//	@Summary		List relations
+//	@Description	Retrieve a paginated list of relations. Supports pagination via query parameters per_page and page.
 //	@Tags			relations
 //	@Accept			json
 //	@Produce		json
-//	@Param			limit	query		int						false	"Maximum number of results (1-1000)"	default(100)
-//	@Param			offset	query		int						false	"Number of results to skip"				default(0)
-//	@Success		200		{array}		api.RelationResponse	"List of relations"
-//	@Failure		400		{object}	api.ErrorResponse		"Invalid limit or offset parameter"
-//	@Failure		500		{object}	api.ErrorResponse		"Internal server error"
+//	@Param			per_page	query		int32	false	"Number of items per page (default: 20)"
+//	@Param			page		query		int32	false	"Page number (default: 1)"
+//	@Success		200			{object}	api.RelationListResponse
+//	@Failure		500			{object}	api.ErrorResponse	"failed to list relations"
 //	@Router			/relations [get]
 func (rlh *RelationsHandler) List(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 
+	qp := ctx.Value(httpin.Input).(*api.RelationListRequest)
 	filter := service.RelationFilter{
-		Limit:  100,
-		Offset: 0,
+		Offset: int(qp.PerPage * (qp.Page - 1)),
+		Limit:  int(qp.PerPage),
 	}
-
-	if limitStr := r.URL.Query().Get("limit"); limitStr != "" {
-		limit, err := strconv.ParseInt(limitStr, 10, 32)
-		if err != nil || limit <= 0 || limit > 1000 {
-			WriteError(ctx, w, errors.New("invalid limit"), http.StatusBadRequest, "limit must be a positive integer between 1 and 1000")
-			return
-		}
-		filter.Limit = int(limit)
-	}
-
-	if offsetStr := r.URL.Query().Get("offset"); offsetStr != "" {
-		offset, err := strconv.ParseInt(offsetStr, 10, 32)
-		if err != nil || offset < 0 {
-			WriteError(ctx, w, errors.New("invalid offset"), http.StatusBadRequest, "offset must be a non-negative integer")
-			return
-		}
-		filter.Offset = int(offset)
-	}
-
 	relations, err := rlh.service.List(ctx, filter)
 	if err != nil {
-		WriteError(ctx, w, err, http.StatusInternalServerError, "failed to list roles")
+		WriteError(ctx, w, err, http.StatusInternalServerError, "failed to list relations")
 		return
 	}
 

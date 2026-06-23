@@ -10,13 +10,14 @@ import (
 	"tr-api/internal/domain"
 	"tr-api/internal/service"
 	"tr-api/pkg/api"
+
+	"github.com/ggicci/httpin"
 )
 
 type ProjectService interface {
-	Get(ctx context.Context, id int32) (*domain.Project, error)
-	GetWithEmployees(ctx context.Context, id int32) (*domain.ProjectWithEmployees, error)
+	Get(ctx context.Context, id int32, params service.ProjectFilter) (*domain.Project, error)
 	Create(ctx context.Context, cr service.ProjectCreate) error
-	List(ctx context.Context, f service.ProjectFilter) ([]domain.Project, error)
+	List(ctx context.Context, f service.ProjectsFilter) ([]domain.Project, error)
 	Update(ctx context.Context, id int32, upd service.ProjectUpdate) error
 	Delete(ctx context.Context, id int32) error
 }
@@ -29,18 +30,19 @@ type ProjectsHandler struct {
 	service ProjectService
 }
 
-// Get retrieves a project by ID with its employees
+// Get gets a project by ID with optional inclusion of related data.
 //
-//	@Summary		Get a project by ID with employees
-//	@Description	Retrieve project details including associated employees by providing the project ID
+//	@Summary		Get a project
+//	@Description	Retrieve a project by its ID. Optionally include related data using the include query parameter (e.g., include=employees).
 //	@Tags			projects
 //	@Accept			json
 //	@Produce		json
-//	@Param			id	path		int					true	"Project ID"
-//	@Success		200	{object}	api.ProjectResponse	"Project found with employees"
-//	@Failure		400	{object}	api.ErrorResponse	"Invalid project ID"
-//	@Failure		404	{object}	api.ErrorResponse	"Project not found"
-//	@Failure		500	{object}	api.ErrorResponse	"Internal server error"
+//	@Param			id		path		int32	true	"Project ID"
+//	@Param			include	query		string	false	"Optional related data to include (employees)"
+//	@Success		200		{object}	api.ProjectResponse
+//	@Failure		400		{object}	api.ErrorResponse	"MsgProjectIdError"
+//	@Failure		404		{object}	api.ErrorResponse	"Project not found"
+//	@Failure		500		{object}	api.ErrorResponse	"MsgInternalServerError"
 //	@Router			/projects/{id} [get]
 func (ph *ProjectsHandler) Get(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
@@ -52,7 +54,8 @@ func (ph *ProjectsHandler) Get(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	project, err := ph.service.GetWithEmployees(ctx, int32(id))
+	input := ctx.Value(httpin.Input).(*api.ProjectGetRequest)
+	project, err := ph.service.Get(ctx, int32(id), service.ProjectFilter{Include: input.Include})
 	if err != nil {
 		if errors.Is(err, service.ErrProjectNotFound) {
 			WriteError(ctx, w, err, http.StatusNotFound, err.Error())
@@ -63,21 +66,40 @@ func (ph *ProjectsHandler) Get(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	WriteResponse(ctx, w, http.StatusOK, projectToResponse(project))
+	response := projectToResponse(project)
+	WriteResponse(ctx, w, http.StatusOK, response)
 }
 
-// List retrieves all projects (not implemented)
+// List lists projects with pagination and optional inclusion of related data.
 //
-//	@Summary		List all projects
-//	@Description	Retrieve a list of all projects - currently not implemented
+//	@Summary		List projects
+//	@Description	Retrieve a paginated list of projects. Supports pagination via query parameters per_page and page. The include query parameter can be used to optionally include related employees in the response (e.g., include=employees).
 //	@Tags			projects
 //	@Accept			json
 //	@Produce		json
-//	@Failure		400	{object}	api.ErrorResponse	"Endpoint not implemented"
+//	@Param			per_page	query		int32	false	"Number of items per page (default: 20)"
+//	@Param			page		query		int32	false	"Page number (default: 1)"
+//	@Param			include		query		string	false	"Optional related data to include (employees)."
+//	@Success		200			{object}	api.ProjectListResponse
+//	@Failure		500			{object}	api.ErrorResponse
 //	@Router			/projects [get]
 func (ph *ProjectsHandler) List(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	WriteError(ctx, w, ErrNotImplemented, http.StatusBadRequest, ErrNotImplemented.Error())
+
+	qp := ctx.Value(httpin.Input).(*api.ProjectListRequest)
+	filter := service.ProjectsFilter{
+		Include: qp.Include,
+		Offset:  int(qp.PerPage * (qp.Page - 1)),
+		Limit:   int(qp.PerPage),
+	}
+	res, err := ph.service.List(ctx, filter)
+	if err != nil {
+		WriteError(ctx, w, err, http.StatusInternalServerError, MsgInternalServerError)
+		return
+	}
+
+	response := projectsToResponse(res)
+	WriteResponse(ctx, w, http.StatusOK, response)
 }
 
 // Post creates a new project
@@ -219,7 +241,7 @@ func (ph *ProjectsHandler) Delete(w http.ResponseWriter, r *http.Request) {
 	WriteResponse(ctx, w, http.StatusNoContent, nil)
 }
 
-func projectToResponse(proj *domain.ProjectWithEmployees) api.ProjectResponse {
+func projectToResponse(proj *domain.Project) api.ProjectResponse {
 	employees := make([]api.ProjectResponseEmployee, len(proj.Employees))
 	for i, e := range proj.Employees {
 		employees[i] = api.ProjectResponseEmployee{
@@ -253,4 +275,14 @@ func projectToResponse(proj *domain.ProjectWithEmployees) api.ProjectResponse {
 		CreatedAt: proj.CreatedAt.Format(time.RFC3339),
 		UpdatedAt: proj.UpdatedAt.Format(time.RFC3339),
 	}
+}
+
+func projectsToResponse(projs []domain.Project) []api.ProjectResponse {
+	response := make([]api.ProjectResponse, len(projs))
+
+	for i, p := range projs {
+		response[i] = projectToResponse(&p)
+	}
+
+	return response
 }

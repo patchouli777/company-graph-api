@@ -18,11 +18,12 @@ const (
 )
 
 type Config struct {
-	Postgres   postgres.PostgresConfig
-	HTTP       HttpServerConfig
-	Logger     LoggerConfig
-	Mattermost mattermost.MattermostConfig
-	Env        string `env:"ENV" env-default:"prod"`
+	Postgres     postgres.PostgresConfig
+	HTTP         HttpServerConfig
+	Logger       LoggerConfig
+	Mattermost   mattermost.MattermostConfig
+	Env          string `env:"ENV" env-default:"prod"`
+	ApiSubmitUrl string `env:"API_SUBMIT_URL" env-default:"https://example.com/api/mm/dialog/submit"`
 }
 
 func GetProjectRoot() string {

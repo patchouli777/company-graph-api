@@ -9,9 +9,11 @@ type Employee struct {
 	Name         string
 	Email        string
 	IDMattermost string
+	Tags         []EmployeeTag
+	Teams        []Team
+	Projects     []Project
 	CreatedAt    time.Time
 	UpdatedAt    time.Time
-	Projects     []Project
 }
 
 type EmployeeWithProjects struct {
@@ -19,9 +21,9 @@ type EmployeeWithProjects struct {
 	Name         string
 	Email        string
 	IDMattermost string
+	Projects     []Project
 	CreatedAt    time.Time
 	UpdatedAt    time.Time
-	Projects     []Project
 }
 
 type EmployeeWithRole struct {
@@ -29,7 +31,7 @@ type EmployeeWithRole struct {
 	Name         string
 	Email        string
 	IDMattermost string
+	Role         string
 	CreatedAt    time.Time
 	UpdatedAt    time.Time
-	Role         string
 }

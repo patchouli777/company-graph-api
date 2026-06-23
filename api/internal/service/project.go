@@ -4,7 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
+	"slices"
 	"tr-api/internal/domain"
 	"tr-api/internal/external/postgres/queries"
 
@@ -20,25 +20,14 @@ func NewProjectService(q *queries.Queries) *ProjectService {
 	return &ProjectService{queries: q}
 }
 
-func (s *ProjectService) Get(ctx context.Context, id int32) (*domain.Project, error) {
-	proj, err := s.queries.ProjectSelect(ctx, id)
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return nil, ErrProjectNotFound
-		}
-		return nil, err
-	}
+func (s *ProjectService) Get(ctx context.Context, id int32, params ProjectFilter) (*domain.Project, error) {
+	includeEmployees := slices.Contains(params.Include, "employees")
 
-	return &domain.Project{
-		ID:        proj.ID,
-		Name:      proj.Name,
-		CreatedAt: proj.CreatedAt.Time,
-		UpdatedAt: proj.UpdatedAt.Time,
-	}, nil
-}
+	proj, err := s.queries.ProjectSelect(ctx, queries.ProjectSelectParams{
+		ID:               id,
+		IncludeEmployees: includeEmployees,
+	})
 
-func (s *ProjectService) GetWithEmployees(ctx context.Context, id int32) (*domain.ProjectWithEmployees, error) {
-	proj, err := s.queries.ProjectSelectWithEmployees(ctx, id)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, ErrProjectNotFound
@@ -47,12 +36,14 @@ func (s *ProjectService) GetWithEmployees(ctx context.Context, id int32) (*domai
 	}
 
 	var employees []domain.EmployeeWithRole
-	err = json.Unmarshal(proj.Employees, &employees)
-	if err != nil {
-		return nil, err
+	if includeEmployees && len(proj.Employees) != 0 {
+		err = json.Unmarshal(proj.Employees, &employees)
+		if err != nil {
+			return nil, err
+		}
 	}
 
-	return &domain.ProjectWithEmployees{
+	return &domain.Project{
 		ID:        proj.ID,
 		Name:      proj.Name,
 		StartedAt: proj.StartedAt,
@@ -61,6 +52,51 @@ func (s *ProjectService) GetWithEmployees(ctx context.Context, id int32) (*domai
 		UpdatedAt: proj.UpdatedAt.Time,
 		Employees: employees,
 	}, nil
+}
+
+func (s *ProjectService) List(ctx context.Context, f ProjectsFilter) ([]domain.Project, error) {
+	includeEmployees := slices.Contains(f.Include, "employees")
+
+	projectsSql, err := s.queries.ProjectSelectMany(ctx, queries.ProjectSelectManyParams{
+		Limit:            int32(f.Limit),
+		Offset:           int32(f.Offset),
+		IncludeEmployees: includeEmployees,
+	})
+
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, ErrProjectNotFound
+		}
+		return nil, err
+	}
+
+	projects := make([]domain.Project, len(projectsSql))
+	for i, pr := range projectsSql {
+		var employees []domain.EmployeeWithRole
+		if includeEmployees {
+			if len(pr.Employees) == 0 {
+				continue
+			}
+
+			err = json.Unmarshal(pr.Employees, &employees)
+			if err != nil {
+				return nil, err
+			}
+		}
+
+		projects[i] = domain.Project{
+			ID:        pr.ID,
+			Name:      pr.Name,
+			StartedAt: pr.StartedAt,
+			EndedAt:   pr.EndedAt,
+			Employees: employees,
+
+			CreatedAt: pr.CreatedAt.Time,
+			UpdatedAt: pr.UpdatedAt.Time,
+		}
+	}
+
+	return projects, nil
 }
 
 func (s *ProjectService) Create(ctx context.Context, cr ProjectCreate) error {
@@ -74,10 +110,6 @@ func (s *ProjectService) Create(ctx context.Context, cr ProjectCreate) error {
 	}
 
 	return nil
-}
-
-func (s *ProjectService) List(ctx context.Context, f ProjectFilter) ([]domain.Project, error) {
-	return nil, fmt.Errorf("not implemented")
 }
 
 func (s *ProjectService) Update(ctx context.Context, id int32, upd ProjectUpdate) error {

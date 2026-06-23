@@ -1,0 +1,28 @@
+INSERT INTO
+    t_tag (name)
+VALUES
+    ('Python'),
+    ('JavaScript'),
+    ('TypeScript'),
+    ('Go'),
+    ('Rust'),
+    ('Java'),
+    ('C++'),
+    ('SQL'),
+    ('React'),
+    ('Vue.js'),
+    ('Angular'),
+    ('Node.js'),
+    ('Django'),
+    ('FastAPI'),
+    ('PostgreSQL'),
+    ('MongoDB'),
+    ('Redis'),
+    ('Docker'),
+    ('Kubernetes'),
+    ('AWS'),
+    ('Linux'),
+    ('Git'),
+    ('Leadership'),
+    ('Remote'),
+    ('Mentorship');

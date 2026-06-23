@@ -11,22 +11,11 @@ VALUES (
 ) RETURNING *;
 
 
--- name: EmployeeSelect :one
-SELECT * FROM
-    t_employee
-WHERE
-    id = $1;
-
-
 -- name: EmployeeSelectByEmail :one
 SELECT * FROM
     t_employee
 WHERE
     email = $1;
-
-
--- name: EmployeeCount :one
-SELECT COUNT(*) FROM t_employee;
 
 
 -- name: EmployeeUpdate :one
@@ -82,100 +71,62 @@ WHERE
     id = $1;
 
 
--- name: EmployeeExists :one
-SELECT EXISTS(
-    SELECT 1 FROM t_employee WHERE id = $1)
-AS exists;
-
-
--- name: EmployeeSearchByName :many
-SELECT * FROM
-    t_employee
-WHERE
-    name ILIKE $1
-ORDER BY
-    id
-LIMIT
-    $2
-OFFSET
-    $3;
-
-
--- name: EmployeeSelectWithProjects :one
-SELECT
-    e.*,
-    json_agg(
-        json_build_object(
-            'id', p.id,
-            'name', p.name
-        )
-    ) FILTER (WHERE p.id IS NOT NULL) AS projects
-FROM
-    t_employee e
-LEFT JOIN
-    t_employee_project ep
-ON
-    e.id = ep.id_employee
-LEFT JOIN
-    t_project p
-ON
-    ep.id_project = p.id
-WHERE
-    e.id = $1
-GROUP BY
-    e.id;
-
-
--- TODO: add role & filtering for projects
--- name: EmployeeSelectFull :one
+-- name: EmployeeSelect :one
 SELECT
     e.*,
     COALESCE(
-        json_agg(
-            json_build_object(
-                'id', p.id,
-                'name', p.name,
-                'started_at', p.started_at,
-                'ended_at', p.ended_at
+        (SELECT
+            json_agg(
+                json_build_object('id', p.id, 'name', p.name)
             )
-        )
-        , '[]'
-    )::jsonb
-    AS projects
+        FROM
+            t_employee_project ep2
+        JOIN
+            t_project p
+        ON
+            ep2.id_project = p.id
+        JOIN
+            t_role r
+        ON
+            ep2.id_role = r.id
+        WHERE
+            sqlc.arg('include_projects')::bool
+        AND
+            ep2.id_employee = e.id
+        ), '[]'
+    )::jsonb AS projects
 FROM
     t_employee e
-LEFT JOIN
-    t_employee_project ep
-ON
-    e.id = ep.id_employee
-LEFT JOIN
-    t_project p
-ON
-    ep.id_project = p.id
 WHERE
-    e.id = $1
-GROUP BY
-    e.id;
+    e.id = $1;
 
 
--- name: EmployeeSelectManyWithProjects :many
+-- name: EmployeeSelectMany :many
 SELECT
     e.*,
-    json_agg(
-        json_build_object(
-            'id', p.id,
-            'name', p.name
-        )
-    ) FILTER (WHERE p.id IS NOT NULL) AS projects
+    COALESCE(
+        (SELECT
+            json_agg(
+                json_build_object('id', p.id, 'name', p.name)
+            )
+        FROM
+            t_employee_project ep2
+        JOIN
+            t_project p
+        ON
+            ep2.id_project = p.id
+        JOIN
+            t_role r
+        ON
+            ep2.id_role = r.id
+        WHERE
+            sqlc.arg('include_projects')::bool
+        AND
+            ep2.id_employee = e.id
+        ), '[]'
+    )::jsonb AS projects
 FROM
     t_employee e
-LEFT JOIN
-    t_employee_project ep
-    ON e.id = ep.id_employee
-LEFT JOIN
-    t_project p
-ON
-    ep.id_project = p.id
 GROUP BY
     e.id
 ORDER BY

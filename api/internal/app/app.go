@@ -12,7 +12,9 @@ import (
 	"tr-api/internal/service"
 	controller "tr-api/internal/transport/http"
 	"tr-api/internal/transport/http/mm"
+	"tr-api/pkg/api"
 
+	"github.com/ggicci/httpin"
 	"github.com/jackc/pgx/v5/pgxpool"
 	httpSwagger "github.com/swaggo/http-swagger"
 )
@@ -59,40 +61,79 @@ func (a *App) addRoutes(mux *http.ServeMux) {
 	projectService := service.NewProjectService(q)
 	roleService := service.NewRoleService(q)
 	relationService := service.NewRelationService(q)
+	employeeTagService := service.NewEmployeeTagService(q)
+	teamService := service.NewTeamService(q)
 
 	employeesHandler := controller.NewEmployeesHandler(employeeService)
-	apiMux.HandleFunc("GET /employees", employeesHandler.List)
-	apiMux.HandleFunc("GET /employees/{id}", employeesHandler.Get)
+
+	employeesListMw := httpin.NewInput(api.EmployeeListRequest{})
+	employeesListHandler := employeesListMw(http.HandlerFunc(employeesHandler.List))
+
+	employeesGetMw := httpin.NewInput(api.EmployeeGetRequest{})
+	employeesGetHandler := employeesGetMw(http.HandlerFunc(employeesHandler.Get))
+
+	apiMux.HandleFunc("GET /employees", employeesListHandler.ServeHTTP)
+	apiMux.HandleFunc("GET /employees/{id}", employeesGetHandler.ServeHTTP)
 	apiMux.HandleFunc("POST /employees", employeesHandler.Post)
 	apiMux.HandleFunc("PATCH /employees/{id}", employeesHandler.Patch)
 	apiMux.HandleFunc("DELETE /employees/{id}", employeesHandler.Delete)
 
 	projectsHandler := controller.NewProjectsHandler(projectService)
-	apiMux.HandleFunc("GET /projects", projectsHandler.List)
-	apiMux.HandleFunc("GET /projects/{id}", projectsHandler.Get)
+
+	projectsListMw := httpin.NewInput(api.ProjectListRequest{})
+	projectsListHandler := projectsListMw(http.HandlerFunc(projectsHandler.List))
+
+	projectsGetMw := httpin.NewInput(api.ProjectGetRequest{})
+	projectsGetHandler := projectsGetMw(http.HandlerFunc(projectsHandler.Get))
+
+	apiMux.HandleFunc("GET /projects", projectsListHandler.ServeHTTP)
+	apiMux.HandleFunc("GET /projects/{id}", projectsGetHandler.ServeHTTP)
 	apiMux.HandleFunc("POST /projects", projectsHandler.Post)
 	apiMux.HandleFunc("PATCH /projects/{id}", projectsHandler.Patch)
 	apiMux.HandleFunc("DELETE /projects/{id}", projectsHandler.Delete)
 
 	rolesHandler := controller.NewRolesHandler(roleService)
-	apiMux.HandleFunc("GET /roles", rolesHandler.List)
+	rolesListMw := httpin.NewInput(api.RoleListRequest{})
+	rolesListHandler := rolesListMw(http.HandlerFunc(rolesHandler.List))
+	apiMux.HandleFunc("GET /roles", rolesListHandler.ServeHTTP)
 	apiMux.HandleFunc("GET /roles/{id}", rolesHandler.Get)
 	apiMux.HandleFunc("POST /roles", rolesHandler.Post)
 	apiMux.HandleFunc("PATCH /roles/{id}", rolesHandler.Patch)
 	apiMux.HandleFunc("DELETE /roles/{id}", rolesHandler.Delete)
 
 	relationsHandler := controller.NewRelationsHandler(relationService)
-	apiMux.HandleFunc("GET /relations", relationsHandler.List)
+	relationListMw := httpin.NewInput(api.RelationListRequest{})
+	relationListHandler := relationListMw(http.HandlerFunc(relationsHandler.List))
+	apiMux.HandleFunc("GET /relations", relationListHandler.ServeHTTP)
 	apiMux.HandleFunc("GET /relations/{id}", relationsHandler.Get)
 	apiMux.HandleFunc("POST /relations", relationsHandler.Post)
 	apiMux.HandleFunc("PATCH /relations/{id}", relationsHandler.Patch)
 	apiMux.HandleFunc("DELETE /relations/{id}", relationsHandler.Delete)
 
+	teamHandler := controller.NewTeamHandler(teamService)
+	teamListMw := httpin.NewInput(api.TeamListRequest{})
+	teamListHandler := teamListMw(http.HandlerFunc(teamHandler.List))
+	apiMux.HandleFunc("GET /teams", teamListHandler.ServeHTTP)
+	apiMux.HandleFunc("GET /teams/{id}", teamHandler.Get)
+	apiMux.HandleFunc("POST /teams", teamHandler.Post)
+	apiMux.HandleFunc("PATCH /teams/{id}", teamHandler.Patch)
+	apiMux.HandleFunc("DELETE /teams/{id}", teamHandler.Delete)
+
+	tagHandler := controller.NewEmployeeTagHandler(employeeTagService)
+	tagListMw := httpin.NewInput(api.EmployeeTagListRequest{})
+	tagListHandler := tagListMw(http.HandlerFunc(tagHandler.List))
+	apiMux.HandleFunc("GET /tags", tagListHandler.ServeHTTP)
+	apiMux.HandleFunc("GET /tags/{id}", tagHandler.Get)
+	apiMux.HandleFunc("POST /tags", tagHandler.Post)
+	apiMux.HandleFunc("PATCH /tags/{id}", tagHandler.Patch)
+	apiMux.HandleFunc("DELETE /tags/{id}", tagHandler.Delete)
+
 	announceHandler := controller.NewAnnounceHandler()
 	apiMux.HandleFunc("POST /announce", announceHandler.Post)
 
 	mmMux := http.NewServeMux()
-	dialogHandler := mm.NewDialogHandler(a.mmClient)
+	surveyService := service.NewSurveyService()
+	dialogHandler := mm.NewDialogHandler(a.mmClient, surveyService)
 	mmMux.HandleFunc("GET /dialog", dialogHandler.Get)
 	mmMux.HandleFunc("POST /dialog", dialogHandler.Post)
 	mmMux.HandleFunc("POST /dialog/submit", dialogHandler.SubmitPost)

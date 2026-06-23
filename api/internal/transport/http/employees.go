@@ -10,12 +10,14 @@ import (
 	"tr-api/internal/domain"
 	"tr-api/internal/service"
 	"tr-api/pkg/api"
+
+	"github.com/ggicci/httpin"
 )
 
 type EmployeeService interface {
-	Get(ctx context.Context, id int32) (*domain.Employee, error)
+	Get(ctx context.Context, id int32, f service.EmployeeFilter) (*domain.Employee, error)
+	List(ctx context.Context, f service.EmployeesFilter) ([]domain.Employee, error)
 	Create(ctx context.Context, cr service.EmployeeCreate) error
-	List(ctx context.Context, f service.EmployeeFilter) ([]domain.Employee, error)
 	Update(ctx context.Context, id int32, upd service.EmployeeUpdate) error
 	Delete(ctx context.Context, id int32) error
 }
@@ -35,11 +37,12 @@ type EmployeesHandler struct {
 //	@Tags			employees
 //	@Accept			json
 //	@Produce		json
-//	@Param			id	path		int						true	"Employee ID"
-//	@Success		200	{object}	api.EmployeeResponse	"Employee found"
-//	@Failure		400	{object}	api.ErrorResponse		"Invalid employee ID"
-//	@Failure		404	{object}	api.ErrorResponse		"Employee not found"
-//	@Failure		500	{object}	api.ErrorResponse		"Internal server error"
+//	@Param			id		path		int						true	"Employee ID"
+//	@Param			include	query		[]string				false	"Include related data"	collectionFormat(multi)
+//	@Success		200		{object}	api.EmployeeResponse	"Employee found"
+//	@Failure		400		{object}	api.ErrorResponse		"Invalid employee ID"
+//	@Failure		404		{object}	api.ErrorResponse		"Employee not found"
+//	@Failure		500		{object}	api.ErrorResponse		"Internal server error"
 //	@Router			/employees/{id} [get]
 func (eh *EmployeesHandler) Get(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
@@ -51,7 +54,8 @@ func (eh *EmployeesHandler) Get(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	employee, err := eh.service.Get(ctx, int32(id))
+	input := ctx.Value(httpin.Input).(*api.EmployeeGetRequest)
+	employee, err := eh.service.Get(ctx, int32(id), service.EmployeeFilter{Include: input.Include})
 	if err != nil {
 		if errors.Is(err, service.ErrEmployeeNotFound) {
 			WriteError(ctx, w, err, http.StatusNotFound, err.Error())
@@ -65,45 +69,28 @@ func (eh *EmployeesHandler) Get(w http.ResponseWriter, r *http.Request) {
 	WriteResponse(ctx, w, http.StatusOK, employeeToResponse(employee))
 }
 
-// List retrieves all employees with filtering options
+// List retrieves employees with pagination and optional includes
 //
-//	@Summary		List all employees
-//	@Description	Retrieve a list of employees with optional limit and offset filtering
+//	@Summary		List employees
+//	@Description	Retrieve a paginated list of employees with optional related data includes
 //	@Tags			employees
 //	@Accept			json
 //	@Produce		json
-//	@Param			limit	query		int						false	"Maximum number of results (1-1000)"	default(100)
-//	@Param			offset	query		int						false	"Number of results to skip"				default(0)
-//	@Success		200		{array}		api.EmployeeResponse	"List of employees"
-//	@Failure		400		{object}	api.ErrorResponse		"Invalid limit or offset parameter"
-//	@Failure		500		{object}	api.ErrorResponse		"Internal server error"
+//	@Param			include		query		[]string				false	"Include related data. Allowed value: projects"	collectionFormat(multi)
+//	@Param			page		query		int						false	"Page number"									default(1)		minimum(1)
+//	@Param			per_page	query		int						false	"Items per page"								default(100)	minimum(1)
+//	@Success		200			{array}		api.EmployeeResponse	"Employees found"
+//	@Failure		500			{object}	api.ErrorResponse		"Internal server error"
 //	@Router			/employees [get]
 func (eh *EmployeesHandler) List(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 
-	filter := service.EmployeeFilter{
-		Limit:  100,
-		Offset: 0,
+	qp := ctx.Value(httpin.Input).(*api.EmployeeListRequest)
+	filter := service.EmployeesFilter{
+		Include: qp.Include,
+		Offset:  int(qp.PerPage * (qp.Page - 1)),
+		Limit:   int(qp.PerPage),
 	}
-
-	if limitStr := r.URL.Query().Get("limit"); limitStr != "" {
-		limit, err := strconv.ParseInt(limitStr, 10, 32)
-		if err != nil || limit <= 0 || limit > 1000 {
-			WriteError(ctx, w, errors.New("invalid limit"), http.StatusBadRequest, "limit must be a positive integer between 1 and 1000")
-			return
-		}
-		filter.Limit = int(limit)
-	}
-
-	if offsetStr := r.URL.Query().Get("offset"); offsetStr != "" {
-		offset, err := strconv.ParseInt(offsetStr, 10, 32)
-		if err != nil || offset < 0 {
-			WriteError(ctx, w, errors.New("invalid offset"), http.StatusBadRequest, "offset must be a non-negative integer")
-			return
-		}
-		filter.Offset = int(offset)
-	}
-
 	employees, err := eh.service.List(ctx, filter)
 	if err != nil {
 		WriteError(ctx, w, err, http.StatusInternalServerError, "failed to list employees")

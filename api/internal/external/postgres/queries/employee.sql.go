@@ -11,17 +11,6 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-const employeeCount = `-- name: EmployeeCount :one
-SELECT COUNT(*) FROM t_employee
-`
-
-func (q *Queries) EmployeeCount(ctx context.Context) (int64, error) {
-	row := q.db.QueryRow(ctx, employeeCount)
-	var count int64
-	err := row.Scan(&count)
-	return count, err
-}
-
 const employeeDelete = `-- name: EmployeeDelete :execrows
 DELETE FROM
     t_employee
@@ -35,19 +24,6 @@ func (q *Queries) EmployeeDelete(ctx context.Context, id int32) (int64, error) {
 		return 0, err
 	}
 	return result.RowsAffected(), nil
-}
-
-const employeeExists = `-- name: EmployeeExists :one
-SELECT EXISTS(
-    SELECT 1 FROM t_employee WHERE id = $1)
-AS exists
-`
-
-func (q *Queries) EmployeeExists(ctx context.Context, id int32) (bool, error) {
-	row := q.db.QueryRow(ctx, employeeExists, id)
-	var exists bool
-	err := row.Scan(&exists)
-	return exists, err
 }
 
 const employeeInsert = `-- name: EmployeeInsert :one
@@ -83,62 +59,54 @@ func (q *Queries) EmployeeInsert(ctx context.Context, arg EmployeeInsertParams) 
 	return i, err
 }
 
-const employeeSearchByName = `-- name: EmployeeSearchByName :many
-SELECT id, name, email, id_mattermost, created_at, updated_at FROM
-    t_employee
-WHERE
-    name ILIKE $1
-ORDER BY
-    id
-LIMIT
-    $2
-OFFSET
-    $3
-`
-
-type EmployeeSearchByNameParams struct {
-	Name   string
-	Limit  int32
-	Offset int32
-}
-
-func (q *Queries) EmployeeSearchByName(ctx context.Context, arg EmployeeSearchByNameParams) ([]TEmployee, error) {
-	rows, err := q.db.Query(ctx, employeeSearchByName, arg.Name, arg.Limit, arg.Offset)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []TEmployee
-	for rows.Next() {
-		var i TEmployee
-		if err := rows.Scan(
-			&i.ID,
-			&i.Name,
-			&i.Email,
-			&i.IDMattermost,
-			&i.CreatedAt,
-			&i.UpdatedAt,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const employeeSelect = `-- name: EmployeeSelect :one
-SELECT id, name, email, id_mattermost, created_at, updated_at FROM
-    t_employee
+SELECT
+    e.id, e.name, e.email, e.id_mattermost, e.created_at, e.updated_at,
+    COALESCE(
+        (SELECT
+            json_agg(
+                json_build_object('id', p.id, 'name', p.name)
+            )
+        FROM
+            t_employee_project ep2
+        JOIN
+            t_project p
+        ON
+            ep2.id_project = p.id
+        JOIN
+            t_role r
+        ON
+            ep2.id_role = r.id
+        WHERE
+            $2::bool
+        AND
+            ep2.id_employee = e.id
+        ), '[]'
+    )::jsonb AS projects
+FROM
+    t_employee e
 WHERE
-    id = $1
+    e.id = $1
 `
 
-func (q *Queries) EmployeeSelect(ctx context.Context, id int32) (TEmployee, error) {
-	row := q.db.QueryRow(ctx, employeeSelect, id)
-	var i TEmployee
+type EmployeeSelectParams struct {
+	ID              int32
+	IncludeProjects bool
+}
+
+type EmployeeSelectRow struct {
+	ID           int32
+	Name         string
+	Email        string
+	IDMattermost string
+	CreatedAt    pgtype.Timestamptz
+	UpdatedAt    pgtype.Timestamptz
+	Projects     []byte
+}
+
+func (q *Queries) EmployeeSelect(ctx context.Context, arg EmployeeSelectParams) (EmployeeSelectRow, error) {
+	row := q.db.QueryRow(ctx, employeeSelect, arg.ID, arg.IncludeProjects)
+	var i EmployeeSelectRow
 	err := row.Scan(
 		&i.ID,
 		&i.Name,
@@ -146,6 +114,7 @@ func (q *Queries) EmployeeSelect(ctx context.Context, id int32) (TEmployee, erro
 		&i.IDMattermost,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Projects,
 	)
 	return i, err
 }
@@ -171,81 +140,32 @@ func (q *Queries) EmployeeSelectByEmail(ctx context.Context, email string) (TEmp
 	return i, err
 }
 
-const employeeSelectFull = `-- name: EmployeeSelectFull :one
+const employeeSelectMany = `-- name: EmployeeSelectMany :many
 SELECT
     e.id, e.name, e.email, e.id_mattermost, e.created_at, e.updated_at,
     COALESCE(
-        json_agg(
-            json_build_object(
-                'id', p.id,
-                'name', p.name,
-                'started_at', p.started_at,
-                'ended_at', p.ended_at
+        (SELECT
+            json_agg(
+                json_build_object('id', p.id, 'name', p.name)
             )
-        )
-        , '[]'
-    )::jsonb
-    AS projects
+        FROM
+            t_employee_project ep2
+        JOIN
+            t_project p
+        ON
+            ep2.id_project = p.id
+        JOIN
+            t_role r
+        ON
+            ep2.id_role = r.id
+        WHERE
+            $3::bool
+        AND
+            ep2.id_employee = e.id
+        ), '[]'
+    )::jsonb AS projects
 FROM
     t_employee e
-LEFT JOIN
-    t_employee_project ep
-ON
-    e.id = ep.id_employee
-LEFT JOIN
-    t_project p
-ON
-    ep.id_project = p.id
-WHERE
-    e.id = $1
-GROUP BY
-    e.id
-`
-
-type EmployeeSelectFullRow struct {
-	ID           int32
-	Name         string
-	Email        string
-	IDMattermost string
-	CreatedAt    pgtype.Timestamptz
-	UpdatedAt    pgtype.Timestamptz
-	Projects     []byte
-}
-
-// TODO: add role & filtering for projects
-func (q *Queries) EmployeeSelectFull(ctx context.Context, id int32) (EmployeeSelectFullRow, error) {
-	row := q.db.QueryRow(ctx, employeeSelectFull, id)
-	var i EmployeeSelectFullRow
-	err := row.Scan(
-		&i.ID,
-		&i.Name,
-		&i.Email,
-		&i.IDMattermost,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-		&i.Projects,
-	)
-	return i, err
-}
-
-const employeeSelectManyWithProjects = `-- name: EmployeeSelectManyWithProjects :many
-SELECT
-    e.id, e.name, e.email, e.id_mattermost, e.created_at, e.updated_at,
-    json_agg(
-        json_build_object(
-            'id', p.id,
-            'name', p.name
-        )
-    ) FILTER (WHERE p.id IS NOT NULL) AS projects
-FROM
-    t_employee e
-LEFT JOIN
-    t_employee_project ep
-    ON e.id = ep.id_employee
-LEFT JOIN
-    t_project p
-ON
-    ep.id_project = p.id
 GROUP BY
     e.id
 ORDER BY
@@ -256,12 +176,13 @@ OFFSET
     $2
 `
 
-type EmployeeSelectManyWithProjectsParams struct {
-	Limit  int32
-	Offset int32
+type EmployeeSelectManyParams struct {
+	Limit           int32
+	Offset          int32
+	IncludeProjects bool
 }
 
-type EmployeeSelectManyWithProjectsRow struct {
+type EmployeeSelectManyRow struct {
 	ID           int32
 	Name         string
 	Email        string
@@ -271,15 +192,15 @@ type EmployeeSelectManyWithProjectsRow struct {
 	Projects     []byte
 }
 
-func (q *Queries) EmployeeSelectManyWithProjects(ctx context.Context, arg EmployeeSelectManyWithProjectsParams) ([]EmployeeSelectManyWithProjectsRow, error) {
-	rows, err := q.db.Query(ctx, employeeSelectManyWithProjects, arg.Limit, arg.Offset)
+func (q *Queries) EmployeeSelectMany(ctx context.Context, arg EmployeeSelectManyParams) ([]EmployeeSelectManyRow, error) {
+	rows, err := q.db.Query(ctx, employeeSelectMany, arg.Limit, arg.Offset, arg.IncludeProjects)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []EmployeeSelectManyWithProjectsRow
+	var items []EmployeeSelectManyRow
 	for rows.Next() {
-		var i EmployeeSelectManyWithProjectsRow
+		var i EmployeeSelectManyRow
 		if err := rows.Scan(
 			&i.ID,
 			&i.Name,
@@ -297,56 +218,6 @@ func (q *Queries) EmployeeSelectManyWithProjects(ctx context.Context, arg Employ
 		return nil, err
 	}
 	return items, nil
-}
-
-const employeeSelectWithProjects = `-- name: EmployeeSelectWithProjects :one
-SELECT
-    e.id, e.name, e.email, e.id_mattermost, e.created_at, e.updated_at,
-    json_agg(
-        json_build_object(
-            'id', p.id,
-            'name', p.name
-        )
-    ) FILTER (WHERE p.id IS NOT NULL) AS projects
-FROM
-    t_employee e
-LEFT JOIN
-    t_employee_project ep
-ON
-    e.id = ep.id_employee
-LEFT JOIN
-    t_project p
-ON
-    ep.id_project = p.id
-WHERE
-    e.id = $1
-GROUP BY
-    e.id
-`
-
-type EmployeeSelectWithProjectsRow struct {
-	ID           int32
-	Name         string
-	Email        string
-	IDMattermost string
-	CreatedAt    pgtype.Timestamptz
-	UpdatedAt    pgtype.Timestamptz
-	Projects     []byte
-}
-
-func (q *Queries) EmployeeSelectWithProjects(ctx context.Context, id int32) (EmployeeSelectWithProjectsRow, error) {
-	row := q.db.QueryRow(ctx, employeeSelectWithProjects, id)
-	var i EmployeeSelectWithProjectsRow
-	err := row.Scan(
-		&i.ID,
-		&i.Name,
-		&i.Email,
-		&i.IDMattermost,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-		&i.Projects,
-	)
-	return i, err
 }
 
 const employeeUpdate = `-- name: EmployeeUpdate :one

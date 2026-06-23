@@ -5,5 +5,5 @@ type PostgresConfig struct {
 	Port     string `env:"POSTGRES_PORT" env-default:"5432"`
 	User     string `env:"POSTGRES_USER" env-default:"user1"`
 	Name     string `env:"POSTGRES_DB" env-default:"database1"`
-	Password string `env:"POSTGRES_PASSWORD" env-default:"123"`
+	Password string `env:"POSTGRES_PASSWORD"`
 }

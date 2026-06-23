@@ -54,8 +54,7 @@ func WriteError(ctx context.Context, w http.ResponseWriter, er error, status int
 
 	resp := api.ErrorResponse{
 		Success: false,
-		// TODO: handler-specific errors instead of msgs
-		Errors: errs,
+		Errors:  errs,
 	}
 
 	w.WriteHeader(status)

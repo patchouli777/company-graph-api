@@ -73,91 +73,6 @@ func (q *Queries) ProjectInsert(ctx context.Context, name string) (TProject, err
 }
 
 const projectSelect = `-- name: ProjectSelect :one
-SELECT id, name, started_at, ended_at, created_at, updated_at FROM
-    t_project
-WHERE
-    id = $1
-`
-
-func (q *Queries) ProjectSelect(ctx context.Context, id int32) (TProject, error) {
-	row := q.db.QueryRow(ctx, projectSelect, id)
-	var i TProject
-	err := row.Scan(
-		&i.ID,
-		&i.Name,
-		&i.StartedAt,
-		&i.EndedAt,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-	)
-	return i, err
-}
-
-const projectSelectByName = `-- name: ProjectSelectByName :one
-SELECT id, name, started_at, ended_at, created_at, updated_at FROM
-    t_project
-WHERE
-    name = $1
-`
-
-func (q *Queries) ProjectSelectByName(ctx context.Context, name string) (TProject, error) {
-	row := q.db.QueryRow(ctx, projectSelectByName, name)
-	var i TProject
-	err := row.Scan(
-		&i.ID,
-		&i.Name,
-		&i.StartedAt,
-		&i.EndedAt,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-	)
-	return i, err
-}
-
-const projectSelectMany = `-- name: ProjectSelectMany :many
-SELECT id, name, started_at, ended_at, created_at, updated_at FROM
-    t_project
-ORDER BY
-    id
-LIMIT
-    $1
-OFFSET
-    $2
-`
-
-type ProjectSelectManyParams struct {
-	Limit  int32
-	Offset int32
-}
-
-func (q *Queries) ProjectSelectMany(ctx context.Context, arg ProjectSelectManyParams) ([]TProject, error) {
-	rows, err := q.db.Query(ctx, projectSelectMany, arg.Limit, arg.Offset)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []TProject
-	for rows.Next() {
-		var i TProject
-		if err := rows.Scan(
-			&i.ID,
-			&i.Name,
-			&i.StartedAt,
-			&i.EndedAt,
-			&i.CreatedAt,
-			&i.UpdatedAt,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const projectSelectWithEmployees = `-- name: ProjectSelectWithEmployees :one
 SELECT
     p.id,
     p.name,
@@ -176,25 +91,30 @@ SELECT
     ) FILTER (WHERE e.id IS NOT NULL) AS employees
 FROM
     t_project p
-JOIN
+LEFT JOIN
     t_employee_project ep
 ON
-    ep.id_project = p.id
-JOIN
+    true = $2::bool AND ep.id_project = p.id
+LEFT JOIN
     t_employee e
 ON
-    e.id = ep.id_employee
-JOIN
+    true = $2::bool AND e.id = ep.id_employee
+LEFT JOIN
     t_role r
 ON
-    r.id = ep.id_role
+    true = $2::bool AND r.id = ep.id_role
 WHERE
     p.id = $1
 GROUP BY
     p.id
 `
 
-type ProjectSelectWithEmployeesRow struct {
+type ProjectSelectParams struct {
+	ID               int32
+	IncludeEmployees bool
+}
+
+type ProjectSelectRow struct {
 	ID        int32
 	Name      string
 	StartedAt pgtype.Timestamptz
@@ -204,9 +124,9 @@ type ProjectSelectWithEmployeesRow struct {
 	Employees []byte
 }
 
-func (q *Queries) ProjectSelectWithEmployees(ctx context.Context, id int32) (ProjectSelectWithEmployeesRow, error) {
-	row := q.db.QueryRow(ctx, projectSelectWithEmployees, id)
-	var i ProjectSelectWithEmployeesRow
+func (q *Queries) ProjectSelect(ctx context.Context, arg ProjectSelectParams) (ProjectSelectRow, error) {
+	row := q.db.QueryRow(ctx, projectSelect, arg.ID, arg.IncludeEmployees)
+	var i ProjectSelectRow
 	err := row.Scan(
 		&i.ID,
 		&i.Name,
@@ -217,6 +137,91 @@ func (q *Queries) ProjectSelectWithEmployees(ctx context.Context, id int32) (Pro
 		&i.Employees,
 	)
 	return i, err
+}
+
+const projectSelectMany = `-- name: ProjectSelectMany :many
+SELECT
+    p.id,
+    p.name,
+    p.started_at,
+    p.ended_at,
+    p.created_at,
+    p.updated_at,
+    json_agg(
+        json_build_object(
+            'id', e.id,
+            'name', e.name,
+            'email', e.email,
+            'id_mattermost', e.id_mattermost,
+            'role', r.name
+        )
+    ) FILTER (WHERE e.id IS NOT NULL) AS employees
+FROM
+    t_project p
+LEFT JOIN
+    t_employee_project ep
+ON
+    true = $3::bool AND ep.id_project = p.id
+LEFT JOIN
+    t_employee e
+ON
+    true = $3::bool AND e.id = ep.id_employee
+LEFT JOIN
+    t_role r
+ON
+    true = $3::bool AND r.id = ep.id_role
+GROUP BY
+    p.id
+ORDER BY
+    p.id
+LIMIT
+    $1
+OFFSET
+    $2
+`
+
+type ProjectSelectManyParams struct {
+	Limit            int32
+	Offset           int32
+	IncludeEmployees bool
+}
+
+type ProjectSelectManyRow struct {
+	ID        int32
+	Name      string
+	StartedAt pgtype.Timestamptz
+	EndedAt   pgtype.Timestamptz
+	CreatedAt pgtype.Timestamptz
+	UpdatedAt pgtype.Timestamptz
+	Employees []byte
+}
+
+func (q *Queries) ProjectSelectMany(ctx context.Context, arg ProjectSelectManyParams) ([]ProjectSelectManyRow, error) {
+	rows, err := q.db.Query(ctx, projectSelectMany, arg.Limit, arg.Offset, arg.IncludeEmployees)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ProjectSelectManyRow
+	for rows.Next() {
+		var i ProjectSelectManyRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.StartedAt,
+			&i.EndedAt,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.Employees,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const projectUpdate = `-- name: ProjectUpdate :one
