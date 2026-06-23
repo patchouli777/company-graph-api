@@ -15,9 +15,259 @@ const docTemplate = `{
     "host": "{{.Host}}",
     "basePath": "{{.BasePath}}",
     "paths": {
+        "/employee-tags": {
+            "get": {
+                "description": "Retrieve a paginated list of employee tags. Supports pagination via query parameters per_page and page.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "employee-tags"
+                ],
+                "summary": "List employee tags",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "format": "int32",
+                        "description": "Number of items per page (default: 20)",
+                        "name": "per_page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "format": "int32",
+                        "description": "Page number (default: 1)",
+                        "name": "page",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/api.EmployeeTagResponse"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "failed to list employee tags",
+                        "schema": {
+                            "$ref": "#/definitions/api.ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "description": "Create a new employee tag with the provided name",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "employee-tags"
+                ],
+                "summary": "Create a new employee tag",
+                "parameters": [
+                    {
+                        "description": "Employee tag creation data",
+                        "name": "employee-tag",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/api.EmployeeTagCreateRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Employee tag created successfully"
+                    },
+                    "400": {
+                        "description": "Invalid JSON or missing required field (name)",
+                        "schema": {
+                            "$ref": "#/definitions/api.ErrorResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "Employee tag name already exists",
+                        "schema": {
+                            "$ref": "#/definitions/api.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/api.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/employee-tags/{id}": {
+            "get": {
+                "description": "Retrieve employee tag details by providing the employee tag ID",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "employee-tags"
+                ],
+                "summary": "Get an employee tag by ID",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Employee Tag ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Employee tag found",
+                        "schema": {
+                            "$ref": "#/definitions/api.EmployeeTagResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid employee tag ID",
+                        "schema": {
+                            "$ref": "#/definitions/api.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Employee tag not found",
+                        "schema": {
+                            "$ref": "#/definitions/api.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/api.ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "description": "Remove an employee tag by providing the employee tag ID",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "employee-tags"
+                ],
+                "summary": "Delete an employee tag",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Employee Tag ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Employee tag deleted successfully"
+                    },
+                    "400": {
+                        "description": "Invalid employee tag ID",
+                        "schema": {
+                            "$ref": "#/definitions/api.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Employee tag not found",
+                        "schema": {
+                            "$ref": "#/definitions/api.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/api.ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "patch": {
+                "description": "Update employee tag name by ID. At least the name field must be provided",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "employee-tags"
+                ],
+                "summary": "Update an employee tag partially",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Employee Tag ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Employee tag update data (name)",
+                        "name": "employee-tag",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/api.EmployeeTagUpdateRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Employee tag updated successfully"
+                    },
+                    "400": {
+                        "description": "Invalid ID or no fields to update",
+                        "schema": {
+                            "$ref": "#/definitions/api.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Employee tag not found",
+                        "schema": {
+                            "$ref": "#/definitions/api.ErrorResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "Employee tag name already exists",
+                        "schema": {
+                            "$ref": "#/definitions/api.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/api.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/employees": {
             "get": {
-                "description": "Retrieve a list of employees with optional limit and offset filtering",
+                "description": "Retrieve a paginated list of employees with optional related data includes",
                 "consumes": [
                     "application/json"
                 ],
@@ -27,37 +277,43 @@ const docTemplate = `{
                 "tags": [
                     "employees"
                 ],
-                "summary": "List all employees",
+                "summary": "List employees",
                 "parameters": [
                     {
-                        "type": "integer",
-                        "default": 100,
-                        "description": "Maximum number of results (1-1000)",
-                        "name": "limit",
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "collectionFormat": "multi",
+                        "description": "Include related data. Allowed value: projects",
+                        "name": "include",
                         "in": "query"
                     },
                     {
+                        "minimum": 1,
                         "type": "integer",
-                        "default": 0,
-                        "description": "Number of results to skip",
-                        "name": "offset",
+                        "default": 1,
+                        "description": "Page number",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "minimum": 1,
+                        "type": "integer",
+                        "default": 100,
+                        "description": "Items per page",
+                        "name": "per_page",
                         "in": "query"
                     }
                 ],
                 "responses": {
                     "200": {
-                        "description": "List of employees",
+                        "description": "Employees found",
                         "schema": {
                             "type": "array",
                             "items": {
                                 "$ref": "#/definitions/api.EmployeeResponse"
                             }
-                        }
-                    },
-                    "400": {
-                        "description": "Invalid limit or offset parameter",
-                        "schema": {
-                            "$ref": "#/definitions/api.ErrorResponse"
                         }
                     },
                     "500": {
@@ -136,6 +392,16 @@ const docTemplate = `{
                         "name": "id",
                         "in": "path",
                         "required": true
+                    },
+                    {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "collectionFormat": "multi",
+                        "description": "Include related data",
+                        "name": "include",
+                        "in": "query"
                     }
                 ],
                 "responses": {
@@ -273,7 +539,7 @@ const docTemplate = `{
         },
         "/projects": {
             "get": {
-                "description": "Retrieve a list of all projects - currently not implemented",
+                "description": "Retrieve a paginated list of projects. Supports pagination via query parameters per_page and page. The include query parameter can be used to optionally include related employees in the response (e.g., include=employees).",
                 "consumes": [
                     "application/json"
                 ],
@@ -283,10 +549,41 @@ const docTemplate = `{
                 "tags": [
                     "projects"
                 ],
-                "summary": "List all projects",
+                "summary": "List projects",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "format": "int32",
+                        "description": "Number of items per page (default: 20)",
+                        "name": "per_page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "format": "int32",
+                        "description": "Page number (default: 1)",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Optional related data to include (employees).",
+                        "name": "include",
+                        "in": "query"
+                    }
+                ],
                 "responses": {
-                    "400": {
-                        "description": "Endpoint not implemented",
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/api.ProjectResponse"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
                         "schema": {
                             "$ref": "#/definitions/api.ErrorResponse"
                         }
@@ -343,7 +640,7 @@ const docTemplate = `{
         },
         "/projects/{id}": {
             "get": {
-                "description": "Retrieve project details including associated employees by providing the project ID",
+                "description": "Retrieve a project by its ID. Optionally include related data using the include query parameter (e.g., include=employees).",
                 "consumes": [
                     "application/json"
                 ],
@@ -353,25 +650,32 @@ const docTemplate = `{
                 "tags": [
                     "projects"
                 ],
-                "summary": "Get a project by ID with employees",
+                "summary": "Get a project",
                 "parameters": [
                     {
                         "type": "integer",
+                        "format": "int32",
                         "description": "Project ID",
                         "name": "id",
                         "in": "path",
                         "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Optional related data to include (employees)",
+                        "name": "include",
+                        "in": "query"
                     }
                 ],
                 "responses": {
                     "200": {
-                        "description": "Project found with employees",
+                        "description": "OK",
                         "schema": {
                             "$ref": "#/definitions/api.ProjectResponse"
                         }
                     },
                     "400": {
-                        "description": "Invalid project ID",
+                        "description": "MsgProjectIdError",
                         "schema": {
                             "$ref": "#/definitions/api.ErrorResponse"
                         }
@@ -383,7 +687,7 @@ const docTemplate = `{
                         }
                     },
                     "500": {
-                        "description": "Internal server error",
+                        "description": "MsgInternalServerError",
                         "schema": {
                             "$ref": "#/definitions/api.ErrorResponse"
                         }
@@ -498,7 +802,7 @@ const docTemplate = `{
         },
         "/relations": {
             "get": {
-                "description": "Retrieve a list of relations with optional limit and offset filtering",
+                "description": "Retrieve a paginated list of relations. Supports pagination via query parameters per_page and page.",
                 "consumes": [
                     "application/json"
                 ],
@@ -508,26 +812,26 @@ const docTemplate = `{
                 "tags": [
                     "relations"
                 ],
-                "summary": "List all relations",
+                "summary": "List relations",
                 "parameters": [
                     {
                         "type": "integer",
-                        "default": 100,
-                        "description": "Maximum number of results (1-1000)",
-                        "name": "limit",
+                        "format": "int32",
+                        "description": "Number of items per page (default: 20)",
+                        "name": "per_page",
                         "in": "query"
                     },
                     {
                         "type": "integer",
-                        "default": 0,
-                        "description": "Number of results to skip",
-                        "name": "offset",
+                        "format": "int32",
+                        "description": "Page number (default: 1)",
+                        "name": "page",
                         "in": "query"
                     }
                 ],
                 "responses": {
                     "200": {
-                        "description": "List of relations",
+                        "description": "OK",
                         "schema": {
                             "type": "array",
                             "items": {
@@ -535,14 +839,8 @@ const docTemplate = `{
                             }
                         }
                     },
-                    "400": {
-                        "description": "Invalid limit or offset parameter",
-                        "schema": {
-                            "$ref": "#/definitions/api.ErrorResponse"
-                        }
-                    },
                     "500": {
-                        "description": "Internal server error",
+                        "description": "failed to list relations",
                         "schema": {
                             "$ref": "#/definitions/api.ErrorResponse"
                         }
@@ -754,7 +1052,7 @@ const docTemplate = `{
         },
         "/roles": {
             "get": {
-                "description": "Retrieve a list of roles with optional limit and offset filtering",
+                "description": "Retrieve a paginated list of roles. Supports pagination via query parameters per_page and page.",
                 "consumes": [
                     "application/json"
                 ],
@@ -764,26 +1062,26 @@ const docTemplate = `{
                 "tags": [
                     "roles"
                 ],
-                "summary": "List all roles",
+                "summary": "List roles",
                 "parameters": [
                     {
                         "type": "integer",
-                        "default": 100,
-                        "description": "Maximum number of results (1-1000)",
-                        "name": "limit",
+                        "format": "int32",
+                        "description": "Number of items per page (default: 20)",
+                        "name": "per_page",
                         "in": "query"
                     },
                     {
                         "type": "integer",
-                        "default": 0,
-                        "description": "Number of results to skip",
-                        "name": "offset",
+                        "format": "int32",
+                        "description": "Page number (default: 1)",
+                        "name": "page",
                         "in": "query"
                     }
                 ],
                 "responses": {
                     "200": {
-                        "description": "List of roles",
+                        "description": "OK",
                         "schema": {
                             "type": "array",
                             "items": {
@@ -791,14 +1089,8 @@ const docTemplate = `{
                             }
                         }
                     },
-                    "400": {
-                        "description": "Invalid limit or offset parameter",
-                        "schema": {
-                            "$ref": "#/definitions/api.ErrorResponse"
-                        }
-                    },
                     "500": {
-                        "description": "Internal server error",
+                        "description": "failed to list roles",
                         "schema": {
                             "$ref": "#/definitions/api.ErrorResponse"
                         }
@@ -1007,6 +1299,238 @@ const docTemplate = `{
                     }
                 }
             }
+        },
+        "/teams": {
+            "get": {
+                "description": "Retrieve a paginated list of teams. Supports pagination via query parameters per_page and page.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "teams"
+                ],
+                "summary": "List teams",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "format": "int32",
+                        "description": "Number of items per page (default: 20)",
+                        "name": "per_page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "format": "int32",
+                        "description": "Page number (default: 1)",
+                        "name": "page",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/api.TeamResponse"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "failed to list teams",
+                        "schema": {
+                            "$ref": "#/definitions/api.ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "description": "Create a new team with the provided name",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "teams"
+                ],
+                "summary": "Create a new team",
+                "parameters": [
+                    {
+                        "description": "Team creation data",
+                        "name": "team",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/api.TeamCreateRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Team created successfully"
+                    },
+                    "400": {
+                        "description": "Invalid JSON or missing required field (name)",
+                        "schema": {
+                            "$ref": "#/definitions/api.ErrorResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "Team name already exists",
+                        "schema": {
+                            "$ref": "#/definitions/api.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/api.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/teams/{id}": {
+            "get": {
+                "description": "Retrieve team details by providing the team ID",
+                "tags": [
+                    "teams"
+                ],
+                "summary": "Get a team by ID",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Team ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Team found",
+                        "schema": {
+                            "$ref": "#/definitions/api.TeamResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid team ID",
+                        "schema": {
+                            "$ref": "#/definitions/api.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Team not found",
+                        "schema": {
+                            "$ref": "#/definitions/api.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/api.ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "description": "Remove a team by providing the team ID",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "teams"
+                ],
+                "summary": "Delete a team",
+                "responses": {
+                    "400": {
+                        "description": "Invalid team ID",
+                        "schema": {
+                            "$ref": "#/definitions/api.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Team not found",
+                        "schema": {
+                            "$ref": "#/definitions/api.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/api.ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "patch": {
+                "description": "Update team name by ID. At least the name field must be provided",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "teams"
+                ],
+                "summary": "Update a team partially",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Team ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Team update data (name)",
+                        "name": "team",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/api.TeamUpdateRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Team updated successfully"
+                    },
+                    "400": {
+                        "description": "Invalid ID or no fields to update",
+                        "schema": {
+                            "$ref": "#/definitions/api.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Team not found",
+                        "schema": {
+                            "$ref": "#/definitions/api.ErrorResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "Team name already exists",
+                        "schema": {
+                            "$ref": "#/definitions/api.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/api.ErrorResponse"
+                        }
+                    }
+                }
+            }
         }
     },
     "definitions": {
@@ -1049,6 +1573,33 @@ const docTemplate = `{
                     }
                 },
                 "updated_at": {
+                    "type": "string"
+                }
+            }
+        },
+        "api.EmployeeTagCreateRequest": {
+            "type": "object",
+            "properties": {
+                "name": {
+                    "type": "string"
+                }
+            }
+        },
+        "api.EmployeeTagResponse": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "integer"
+                },
+                "name": {
+                    "type": "string"
+                }
+            }
+        },
+        "api.EmployeeTagUpdateRequest": {
+            "type": "object",
+            "properties": {
+                "name": {
                     "type": "string"
                 }
             }
@@ -1205,6 +1756,33 @@ const docTemplate = `{
             }
         },
         "api.RoleUpdateRequest": {
+            "type": "object",
+            "properties": {
+                "name": {
+                    "type": "string"
+                }
+            }
+        },
+        "api.TeamCreateRequest": {
+            "type": "object",
+            "properties": {
+                "name": {
+                    "type": "string"
+                }
+            }
+        },
+        "api.TeamResponse": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "integer"
+                },
+                "name": {
+                    "type": "string"
+                }
+            }
+        },
+        "api.TeamUpdateRequest": {
             "type": "object",
             "properties": {
                 "name": {
